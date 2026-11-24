@@ -2,7 +2,6 @@
 
 namespace Charcoal\App\Route;
 
-use InvalidArgumentException;
 // From PSR-7
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -67,18 +66,11 @@ class ActionRoute implements
     {
         $config = $this->config();
 
-        $actionController = $config['controller'];
-
-        $action = $container['action/factory']->create($actionController);
-
         try {
-            $action->init($request);
+            $action = $this->createAction($container, $request);
         } catch (HttpException $e) {
             return $e->toResponse($response);
         }
-
-        // Set custom data from config.
-        $action->setData($config['action_data']);
 
         // Set headers if necessary.
         if (!empty($config['headers'])) {
@@ -87,11 +79,28 @@ class ActionRoute implements
             }
         }
 
-        // Run (invoke) action.
         try {
             return $action($request, $response);
         } catch (HttpException $e) {
             return $e->toResponse($response);
         }
+    }
+
+    /**
+     * @param Container         $container A container instance.
+     * @param RequestInterface  $request   A PSR-7 compatible Request instance.
+     * @return ActionInterface
+     */
+    protected function createAction(Container $container, RequestInterface $request)
+    {
+        $config = $this->config();
+
+        $action = $container['action/factory']->create($config['controller']);
+        $action->init($request);
+
+        // Set custom data from config.
+        $action->setData($config['action_data']);
+
+        return $action;
     }
 }
