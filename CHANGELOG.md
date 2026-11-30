@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.4.0](https://github.com/charcoalphp/charcoal/compare/v5.3.13...v5.4.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add configurable security headers middleware ([ed65e06](https://github.com/charcoalphp/charcoal/commit/ed65e06ff757d82c78b4f2ab380a0d2706be6bc2))
+
+
+### Bug Fixes
+
+* **admin:** add missing elFinderVolumeDriver import ([38c74fc](https://github.com/charcoalphp/charcoal/commit/38c74fce6898e9b6768d3a387cbbe9dc8a7f40d6))
+* **admin:** preserve redirect status for admin redirects ([3679d5c](https://github.com/charcoalphp/charcoal/commit/3679d5ca5939822f7ab9734880f158a05814b554))
+* **admin:** render elFinder connector output as a response ([682c318](https://github.com/charcoalphp/charcoal/commit/682c318ee6c17c365d2879b5938e92d7179bc0c9))
+* **app:** return PSR-7 responses for admin redirects ([828b8b1](https://github.com/charcoalphp/charcoal/commit/828b8b1578eda9df86bf3f0766c88df1cf68d5f8))
+
 ## [5.3.13](https://github.com/charcoalphp/charcoal/compare/v5.3.12...v5.3.13) (2026-11-19)
 
 
