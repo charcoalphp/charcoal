@@ -21,25 +21,6 @@ class OutputException extends RuntimeException
     /**
      * The raw output data produced by the connector.
      *
-     * @var array
-     */
-    private $data;
-
-    /**
-     * The connector-level headers.
-     *
-     * @var string|string[]|null
-     */
-    private $headers;
-
-    /**
-     * The default content type used when the output defines none.
-     *
-     * @var string
-     */
-    /**
-     * The raw output data produced by the connector.
-     *
      * @var array<string, mixed>
      */
     private array $data;
