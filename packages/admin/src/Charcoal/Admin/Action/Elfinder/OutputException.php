@@ -2,6 +2,7 @@
 
 namespace Charcoal\Admin\Action\Elfinder;
 
+use elFinderVolumeDriver;
 use RuntimeException;
 use Throwable;
 // From PSR-7
