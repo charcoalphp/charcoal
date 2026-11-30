@@ -17,15 +17,10 @@ use Psr\Http\Message\ResponseInterface;
  */
 class HttpException extends RuntimeException
 {
-    /**
-     * @var integer
-     */
-    private $statusCode;
+    private int $statusCode;
 
-    /**
-     * @var array<string, string|string[]>
-     */
-    private $headers;
+    /** @var array<string, string|string[]> */
+    private array $headers;
 
     /**
      * @param integer                   $statusCode The HTTP status code.

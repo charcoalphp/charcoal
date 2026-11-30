@@ -37,7 +37,26 @@ class OutputException extends RuntimeException
      *
      * @var string
      */
-    private $defaultContentType;
+    /**
+     * The raw output data produced by the connector.
+     *
+     * @var array<string, mixed>
+     */
+    private array $data;
+
+    /**
+     * The connector-level headers.
+     *
+     * @var string[]
+     */
+    private array $headers;
+
+    /**
+     * The default content type used when the output defines none.
+     *
+     * @var string
+     */
+    private string $defaultContentType;
 
     /**
      * @param array                $data               The connector output data.
@@ -54,12 +73,12 @@ class OutputException extends RuntimeException
         parent::__construct('elFinder connector produced output.', 0, $previous);
 
         $this->data = $data;
-        $this->headers = $headers;
+        $this->headers = (array)$headers;
         $this->defaultContentType = $defaultContentType;
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getData(): array
     {
@@ -76,14 +95,16 @@ class OutputException extends RuntimeException
     {
         $data = $this->data;
 
-        $response = $this->applyHeaders($response, $this->headers);
+        if ($this->headers) {
+            $response = $this->applyHeaders($response, $this->headers);
+        }
 
         if (!empty($data['header'])) {
-            $response = $this->applyHeaders($response, $data['header']);
+            $response = $this->applyHeaders($response, (array)$data['header']);
         }
 
         if (!$response->hasHeader('Content-Type')) {
-            $response = $this->applyHeaders($response, $this->defaultContentType);
+            $response = $this->applyHeaders($response, (array)$this->defaultContentType);
         }
 
         if (isset($data['pointer'])) {
@@ -117,8 +138,8 @@ class OutputException extends RuntimeException
      * (e.g. X-Sendfile) are intentionally ignored because the file is sent
      * by PHP through the PSR-7 response.
      *
-     * @param  ResponseInterface $response The PSR-7 response.
-     * @param  array             $data     The connector output data.
+     * @param  ResponseInterface    $response The PSR-7 response.
+     * @param  array<string, mixed> $data     The connector output data.
      * @return ResponseInterface
      */
     private function createFileResponse(ResponseInterface $response, array $data): ResponseInterface
@@ -158,8 +179,8 @@ class OutputException extends RuntimeException
             }
         }
 
-        $volume = isset($data['volume']) ? $data['volume'] : null;
-        $hash = isset($info['hash']) ? $info['hash'] : null;
+        $volume = $data['volume'] ?? null;
+        $hash = $info['hash'] ?? null;
 
         if (!$satisfiable) {
             $this->closePointer($pointer, $volume, $hash);
@@ -196,14 +217,14 @@ class OutputException extends RuntimeException
     /**
      * Close an elFinder file pointer.
      *
-     * @param  mixed       $pointer The stream resource.
-     * @param  mixed       $volume  The elFinder volume, if any.
-     * @param  string|null $hash    The file hash.
+     * @param  mixed                     $pointer The stream resource.
+     * @param  elFinderVolumeDriver|null $volume  The elFinder volume, if any.
+     * @param  string|null               $hash    The file hash.
      * @return void
      */
-    private function closePointer($pointer, $volume = null, ?string $hash = null): void
+    private function closePointer($pointer, ?elFinderVolumeDriver $volume = null, ?string $hash = null): void
     {
-        if ($volume !== null && method_exists($volume, 'close')) {
+        if ($volume) {
             $volume->close($pointer, $hash);
             return;
         }
@@ -231,17 +252,13 @@ class OutputException extends RuntimeException
     /**
      * Apply one or more raw HTTP header lines to a response.
      *
-     * @param  ResponseInterface  $response The PSR-7 response.
-     * @param  string|string[]|null $headers The header line(s).
+     * @param  ResponseInterface $response The PSR-7 response.
+     * @param  string[]          $headers The header line(s).
      * @return ResponseInterface
      */
-    private function applyHeaders(ResponseInterface $response, $headers): ResponseInterface
+    private function applyHeaders(ResponseInterface $response, array $headers): ResponseInterface
     {
-        if (empty($headers)) {
-            return $response;
-        }
-
-        foreach ((array)$headers as $header) {
+        foreach ($headers as $header) {
             if (!is_string($header) || trim($header) === '') {
                 continue;
             }
