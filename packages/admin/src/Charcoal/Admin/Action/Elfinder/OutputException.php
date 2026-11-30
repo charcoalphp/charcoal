@@ -160,8 +160,8 @@ class OutputException extends RuntimeException
             }
         }
 
-        $volume = $data['volume'] ?? null;
-        $hash = $info['hash'] ?? null;
+        $volume = ($data['volume'] ?? null);
+        $hash = ($info['hash'] ?? null);
 
         if (!$satisfiable) {
             $this->closePointer($pointer, $volume, $hash);
