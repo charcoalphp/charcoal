@@ -27,7 +27,7 @@ class FilterTest extends AbstractTestCase
     /**
      * Create expression for testing.
      *
-     * @return Order
+     * @return Filter
      */
     final protected function createExpression()
     {
