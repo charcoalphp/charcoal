@@ -4,6 +4,12 @@
 
     `charcoal/admin/property/input/tabulator`
 --}}
+{{# addJsRequirement }}
+    <script rel="l10n">
+        {{> charcoal/admin/l10n/tabulator.js }}
+    </script>
+{{/ addJsRequirement }}
+
 {{# addJs }}
 <script>
     Charcoal.Admin.manager().add_property_input({

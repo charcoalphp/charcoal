@@ -298,6 +298,8 @@
 "Finish";"Terminer"
 "Step [[ current ]] of [[ total ]]";"Étape [[ current ]] sur [[ total ]]"
 "Daily Charcoal Notification - %s";"Notifications Charcoal journalière - %s"
+"tabulator.data.bad_input";"Les données du tableau n'ont pas pu être lues."
+"tabulator.data.bad_output";"Les données de la table n'ont pas pu être sérialisées."
 "time.year";"1 année|{{ count }} années"
 "time.month";"1 mois|{{ count }} mois"
 "time.week";"1 semaine|{{ count }} semaines"
