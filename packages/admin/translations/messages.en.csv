@@ -264,6 +264,8 @@
 "Next";"Next"
 "Finish";"Finish"
 "Step [[ current ]] of [[ total ]]";"Step [[ current ]] of [[ total ]]"
+"tabulator.data.bad_input";"Table data could not be read."
+"tabulator.data.bad_output";"Table data could not be stored."
 "time.year";"1 year|{{ count }} years"
 "time.month";"1 month|{{ count }} months"
 "time.week";"1 week|{{ count }} weeks"
