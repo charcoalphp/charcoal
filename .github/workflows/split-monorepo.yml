@@ -2,7 +2,8 @@ name: Split Monorepo
 
 on:
   release:
-    types: [ released ]
+    types:
+      - released
 
 
 env:
