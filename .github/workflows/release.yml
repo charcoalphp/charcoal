@@ -2,9 +2,12 @@ name: Release
 
 on:
   workflow_run:
-    workflows: [ PHP Testing ]
-    types: [ completed ]
-    branches: [ main ]
+    workflows:
+      - PHP Testing
+    types:
+      - completed
+    branches:
+      - main
 
 jobs:
   release:
