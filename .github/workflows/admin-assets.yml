@@ -22,6 +22,10 @@ on:
       - 'packages/admin/package-lock.json'
       - '.github/workflows/admin-assets.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
