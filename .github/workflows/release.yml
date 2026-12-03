@@ -27,13 +27,13 @@ jobs:
     steps:
       - name: Get Token
         id: get_workflow_token
-        uses: peter-murray/workflow-application-token-action@v2
+        uses: peter-murray/workflow-application-token-action@v5
         with:
           application_id: ${{ secrets.APPLICATION_ID }}
           application_private_key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
 
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # monorepo-builder runs `git push --tags` over HTTPS; it does not
           # read GITHUB_TOKEN from the environment, so git itself needs the
@@ -51,7 +51,7 @@ jobs:
 
       # semantic release local configuration needs to call ./vendor/bin/monorepo-builder
       - name: Install Dependencies
-        uses: ramsey/composer-install@v2
+        uses: ramsey/composer-install@v4
 
       - name: Semantic Release
         uses: cycjimmy/semantic-release-action@v4
