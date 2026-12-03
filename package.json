@@ -20,6 +20,6 @@
         }
     },
     "scripts": {
-        "pr": "node ./build/script/create-pull-request"
+        "pr": "node ./create-pr"
     }
 }
