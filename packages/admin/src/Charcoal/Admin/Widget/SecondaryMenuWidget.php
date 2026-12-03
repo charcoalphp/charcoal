@@ -236,10 +236,29 @@ class SecondaryMenuWidget extends AdminWidget implements
     public function adminRoute()
     {
         if ($this->adminRoute === null) {
-            $requestUri = (string)$this->httpRequest()->getUri();
-            $requestUri = str_replace($this->adminUrl(), '', $requestUri);
+            $requestUri = $this->httpRequest()->getUri();
 
-            $this->adminRoute = $requestUri;
+            // Compare paths instead of full URIs. The request URI may contain
+            // authority components that the admin base URL does not, such as
+            // HTTP Basic Auth credentials or a proxy-generated host/scheme.
+            $requestPath = rtrim($requestUri->getBasePath(), '/') . '/' . ltrim($requestUri->getPath(), '/');
+            $route = ltrim($requestPath, '/');
+
+            $adminPath = trim((string)parse_url($this->adminUrl(), PHP_URL_PATH), '/');
+            if ($adminPath !== '') {
+                if ($route === $adminPath) {
+                    $route = '';
+                } elseif (strpos($route, $adminPath . '/') === 0) {
+                    $route = ltrim(substr($route, strlen($adminPath)), '/');
+                }
+            }
+
+            $query = $requestUri->getQuery();
+            if ($query !== '') {
+                $route .= '?' . $query;
+            }
+
+            $this->adminRoute = $route;
         }
 
         return $this->adminRoute;
