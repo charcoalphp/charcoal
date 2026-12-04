@@ -2,14 +2,21 @@ name: Split Monorepo
 
 on:
   release:
-    types: [ released ]
+    types:
+      - released
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 env:
   GITHUB_TOKEN: ${{ secrets.BUTLER_TOKEN }}
 
 jobs:
-  provide_packages_json:
+  monorepo_packages:
     # see json juggling: https://docs.github.com/en/free-pro-team@latest/actions/reference/context-and-expression-syntax-for-github-actions#example-6
     # see https://stackoverflow.com/a/62953566/1348344
 
@@ -18,44 +25,31 @@ jobs:
     if: "github.event.release.target_commitish == 'main'"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.0
-          coverage: none
-
-      - name: Install Dependencies
-        uses: ramsey/composer-install@v2
-
-      # get package json list
       - name: Output list packages as JSON
-        id: output_data
-        run: |
-          # `vendor/bin/monorepo-builder packages-json` is not available in this monorepo-builder version.
-          # Build the matrix ourselves from `./packages/*/` and always output valid JSON.
-          matrix="$(python3 -c 'import glob,json; items=[p.split("/")[-2] for p in glob.glob("packages/*/")]; print(json.dumps(items))')"
-          echo "matrix=$matrix" >> $GITHUB_OUTPUT
+        id: get_packages_json
+        run: echo "packages_json=$(./build/script/monorepo-packages --json)" >> $GITHUB_OUTPUT
 
-    # this step is needed, so the output gets to the next defined job
     outputs:
-      matrix: ${{ steps.output_data.outputs.matrix }}
+      packages_json: ${{ steps.get_packages_json.outputs.packages_json }}
 
   split_monorepo:
-    needs: provide_packages_json
+    needs: monorepo_packages
 
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
 
     strategy:
       fail-fast: false
 
       matrix:
-        # define package to repository map
-        package: ${{fromJson(needs.provide_packages_json.outputs.matrix)}}
+        package: ${{fromJson(needs.monorepo_packages.outputs.packages_json)}}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 

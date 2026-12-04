@@ -2,7 +2,8 @@ name: Admin Assets Build
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
     paths:
       - 'packages/admin/assets/**'
       - 'packages/admin/build/**'
@@ -20,6 +21,10 @@ on:
       - 'packages/admin/package.json'
       - 'packages/admin/package-lock.json'
       - '.github/workflows/admin-assets.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
