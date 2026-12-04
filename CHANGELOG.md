@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.1](https://github.com/charcoalphp/charcoal/compare/v5.4.0...v5.4.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **admin:** match secondary menu routes by path and query ([0c3b22d](https://github.com/charcoalphp/charcoal/commit/0c3b22d9d2527d958717e7eaf1eb12db4a88dae3))
+
 ## [5.4.0](https://github.com/charcoalphp/charcoal/compare/v5.3.13...v5.4.0) (2026-11-30)
 
 
