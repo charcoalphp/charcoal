@@ -14,16 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  provide_packages_json:
-    # Provides package paths in JSON format for
-    # use in the matrix strategy of other jobs.
-    #
-    # The paths will be passed as arguments
-    # to linting and testing tools.
-    #
-    # * https://docs.github.com/en/actions/learn-github-actions/expressions#fromjson
-    # * https://stackoverflow.com/a/62953566/1348344
-
+  monorepo_packages:
     runs-on: ubuntu-latest
 
     steps:
@@ -31,12 +22,10 @@ jobs:
 
       - name: Output list of packages as JSON
         id: get_packages_json
-        run: |
-          matrix="$(python3 -c 'import glob,json; items=[p.split("/")[-2] for p in glob.glob("packages/*/")]; print(json.dumps(items))')"
-          echo "matrix=$matrix" >> $GITHUB_OUTPUT
+        run: echo "packages_json=$(./build/script/monorepo-packages --json)" >> $GITHUB_OUTPUT
 
     outputs:
-      matrix: ${{ steps.get_packages_json.outputs.matrix }}
+      packages_json: ${{ steps.get_packages_json.outputs.packages_json }}
 
   phpstan:
     # Runs once against the merged tree instead of per-package/per-PHP-version
@@ -62,14 +51,14 @@ jobs:
         run: vendor/bin/phpstan analyse packages/*/src packages/*/tests --memory-limit=1G
 
   test:
-    needs: provide_packages_json
+    needs: monorepo_packages
 
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
         php-versions: ['7.4', '8.5']
-        package: ${{fromJson(needs.provide_packages_json.outputs.matrix)}}
+        package: ${{fromJson(needs.monorepo_packages.outputs.packages_json)}}
 
     steps:
       - uses: actions/checkout@v7

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Migrate a charcoal project to the monorepo version
+# Migrate a Charcoal project to the monorepo version
 cd "$(dirname "$0")" || exit
 
 CHARCOAL_BASE=../../
@@ -12,20 +12,15 @@ cd $CHARCOAL_BASE || exit
 
 echo "Fetching and parsing Charcoal packages"
 
-PACKAGES=""
-for dir in packages/*/; do
-    [ -d "$dir" ] || continue
-    name="${dir%/}"
-    name="${name##*/}"
-    PACKAGES="${PACKAGES},${name}"
-done
-PACKAGES="${PACKAGES#|}"
+PACKAGES=$(./build/script/monorepo-packages | sed -Ee "s/[[:space:]]/, /g")
 
 echo "Replacing these packages $PACKAGES"
 
 FILE=config/config.json
 
 echo "Replacing metadata paths in $FILE"
+
+PACKAGES=$(./build/script/monorepo-packages | sed -Ee "s/[[:space:]]/\|/g")
 
 NEW_CONTENT=$(sed -Ee "s#vendor/locomotivemtl/charcoal-($PACKAGES)#%packages.path%/\1#g" ${PROJECT_BASE}${FILE})
 

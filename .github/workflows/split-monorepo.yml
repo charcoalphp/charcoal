@@ -16,7 +16,7 @@ env:
   GITHUB_TOKEN: ${{ secrets.BUTLER_TOKEN }}
 
 jobs:
-  provide_packages_json:
+  monorepo_packages:
     # see json juggling: https://docs.github.com/en/free-pro-team@latest/actions/reference/context-and-expression-syntax-for-github-actions#example-6
     # see https://stackoverflow.com/a/62953566/1348344
 
@@ -29,15 +29,13 @@ jobs:
 
       - name: Output list packages as JSON
         id: get_packages_json
-        run: |
-          matrix="$(python3 -c 'import glob,json; items=[p.split("/")[-2] for p in glob.glob("packages/*/")]; print(json.dumps(items))')"
-          echo "matrix=$matrix" >> $GITHUB_OUTPUT
+        run: echo "packages_json=$(./build/script/monorepo-packages --json)" >> $GITHUB_OUTPUT
 
     outputs:
-      matrix: ${{ steps.get_packages_json.outputs.matrix }}
+      packages_json: ${{ steps.get_packages_json.outputs.packages_json }}
 
   split_monorepo:
-    needs: provide_packages_json
+    needs: monorepo_packages
 
     runs-on: ubuntu-latest
 
@@ -48,8 +46,7 @@ jobs:
       fail-fast: false
 
       matrix:
-        # define package to repository map
-        package: ${{fromJson(needs.provide_packages_json.outputs.matrix)}}
+        package: ${{fromJson(needs.monorepo_packages.outputs.packages_json)}}
 
     steps:
       - uses: actions/checkout@v7

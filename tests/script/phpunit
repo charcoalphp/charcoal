@@ -10,24 +10,6 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-#######
-# Utils
-#######
-
-get_packages() {
-    local out=""
-
-    for dir in packages/*/; do
-        [ -d "$dir" ] || continue
-        name="${dir%/}"
-        name="${name##*/}"
-        out+="${name},"
-    done
-
-    # Trim trailing comma if present
-    echo "${out%,}"
-}
-
 ######
 # Help
 ######
@@ -67,11 +49,10 @@ while [[ "$1" =~ ^- && ! "$1" == "--" ]]; do
             show_help
             ;;
         -p | --package )
-            shift; package=$1
+            shift; PACKAGE=$1
             ;;
         -l | --list )
-            get_packages;
-            echo;
+            ./build/script/monorepo-packages
             exit 0
             ;;
         -i | --interactive )
@@ -127,28 +108,25 @@ test_package() {
     fi
 }
 
-if [[ -z "$package" ]]; then
+PACKAGES="$(./build/script/monorepo-packages)"
+
+if [[ -z "$PACKAGE" ]]; then
     echo "Testing all packages..."
 
-    packages="$(get_packages)"
-    # Cleaning get_packages output for array conversion
-    packages=${packages//,/ }
-    packages=($packages)
-
-    for pkg in "${packages[@]}"; do
+    for pkg in "${PACKAGES[@]}"; do
         test_package $pkg
     done
 else
     # Testing for a single package
-    packages="$(get_packages)"
+    if ! ./build/script/monorepo-packages --has "$PACKAGE" >/dev/null 2>&1; then
+        PACKAGES=$($PACKAGES | sed -Ee "s/[[:space:]]/, /g")
 
-    if [[ "$packages" != *"$package"* ]]; then
         echo "The requested package is not available."
-        echo "Here is a list of available packages : $packages"
+        echo "Here is a list of available packages: $PACKAGES"
         exit 1
     fi
 
-    test_package "$package"
+    test_package "$PACKAGE"
 fi
 
 exit 0
