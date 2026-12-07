@@ -137,7 +137,7 @@ class IpPropertyTest extends AbstractTestCase
 
     /**
      * Asserts that the `sqlType()` method:
-     * - returns "VARCHAR(15)" if the storage mode is "string" (default).
+     * - returns "VARCHAR(45)" if the storage mode is "string" (default).
      * - returns "BIGINT" if the storage mode is "int".
      *
      * @return void
@@ -145,7 +145,7 @@ class IpPropertyTest extends AbstractTestCase
     public function testSqlType()
     {
         $this->obj->setStorageMode('string');
-        $this->assertEquals('VARCHAR(15)', $this->obj->sqlType());
+        $this->assertEquals('VARCHAR(45)', $this->obj->sqlType());
 
         $this->obj->setStorageMode('int');
         $this->assertEquals('BIGINT', $this->obj->sqlType());

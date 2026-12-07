@@ -184,11 +184,11 @@ Upon `save($val)`, the ID property auto-generates and ID if its mode is `uniqid`
 
 ### IP Property
 
-The IP property holds an IP address. Only _IPv4_ addresses are supported for now.
+The IP property holds an IP address. _IPv4_ and _IPv6_ addresses are supported in `string` mode; `int` mode only supports _IPv4_.
 
 There is 2 different storage modes for IP:
 
-* `string` is the default mode. It stores the IP address like `192.168.1.1`.
+* `string` is the default mode. It stores the IP address like `192.168.1.1` or `2001:db8::1` in a `VARCHAR(45)` column.
 * `int` stores the IP as a _signed long integer_.
 
 > ⚠ Ip properties can not be multiple. (`multiple()` will always return false). Calling `setMultiple(true)` on an `ip` property will throw an exception.
