@@ -84,6 +84,9 @@ class AuthTokenTest extends AbstractTestCase
         $this->assertSame($ret, $this->obj);
         $this->assertEquals('foo', $this->obj['userId']);
 
+        $this->obj->setUserId(42);
+        $this->assertSame('42', $this->obj['userId']);
+
         $this->expectException('\Exception');
         $this->obj->setUserId([]);
     }
