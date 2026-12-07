@@ -26,6 +26,15 @@ class AdminServiceProviderTest extends AbstractTestCase
         $this->assertTrue(isset($container['middlewares/charcoal/admin/middleware/csrf']));
     }
 
+    public function testCsrfGuardKeepsTheTokenAfterAFailedSubmission()
+    {
+        $container = new Container([ 'config' => new AppConfig() ]);
+        $provider  = new AdminServiceProvider();
+        $provider->registerMiddlewareServices($container);
+
+        $this->assertTrue($container['admin/csrf/guard']->getPersistentTokenMode());
+    }
+
     public function testDefaultCsrfMiddlewareConfigIsInjectedWhenMissing()
     {
         $container = new Container([ 'config' => new AppConfig() ]);
