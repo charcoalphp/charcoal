@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.4.2](https://github.com/charcoalphp/charcoal/compare/v5.4.1...v5.4.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **cms:** Remove unused dynamic property on Translator ([fb90e1b](https://github.com/charcoalphp/charcoal/commit/fb90e1b5e4bac41373a10b60808464791705a7ec))
+* **property:** Change IdProperty string column to varchar 45 for IPv6 ([85476cb](https://github.com/charcoalphp/charcoal/commit/85476cbaa7aa3e073076e535fc8f03d016fa7cb2))
+
 ## [5.4.1](https://github.com/charcoalphp/charcoal/compare/v5.4.0...v5.4.1) (2026-12-04)
 
 
