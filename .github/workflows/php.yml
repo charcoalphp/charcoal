@@ -1,6 +1,11 @@
 name: PHP Testing
 
 on:
+  workflow_dispatch:
+    confirm:
+      description: 'I acknowledge that on the main branch a release may be triggered'
+      required: true
+      type: boolean
   push:
     branches:
       - main
