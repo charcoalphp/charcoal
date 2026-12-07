@@ -8,7 +8,9 @@ use InvalidArgumentException;
 use Charcoal\Property\AbstractProperty;
 
 /**
- * IP Property (IPv4).
+ * IP Property (IPv4 and IPv6).
+ *
+ * The "int" storage mode only supports IPv4.
  */
 class IpProperty extends AbstractProperty
 {
@@ -16,6 +18,11 @@ class IpProperty extends AbstractProperty
     public const STORAGE_MODE_INT = 'int';
 
     public const DEFAULT_STORAGE_MODE = self::STORAGE_MODE_STRING;
+
+    /**
+     * Longest textual IP address: IPv6 with an embedded IPv4 tail.
+     */
+    public const SQL_STRING_LENGTH = 45;
 
     /**
      * The storage mode can be either "string" (default) or "int".
@@ -142,7 +149,7 @@ class IpProperty extends AbstractProperty
     }
 
     /**
-     * Get the IP value as an string (IPv4 dotted format).
+     * Get the IP value as a string (IPv4 dotted or IPv6 format).
      *
      * @param mixed $val The value to convert to string.
      * @return string
@@ -197,7 +204,7 @@ class IpProperty extends AbstractProperty
         if ($mode === self::STORAGE_MODE_INT) {
             return 'BIGINT';
         } else {
-            return 'VARCHAR(15)';
+            return 'VARCHAR(' . self::SQL_STRING_LENGTH . ')';
         }
     }
 
