@@ -12,7 +12,9 @@ use Pimple\ServiceProviderInterface;
  * Defines the services read by `Charcoal\App\Console\Application`:
  *
  * - `console/commands`: the commands added by service providers;
- * - `console/scripts`: the legacy scripts shown as commands.
+ * - `console/scripts`: the legacy scripts shown as commands;
+ * - `console/script-setups`: callbacks that prepare a container before
+ *   a script is created to read its arguments (for the help).
  *
  * A package adds its commands from its own service provider:
  *
@@ -52,6 +54,20 @@ class ConsoleServiceProvider implements ServiceProviderInterface
          */
         $container['console/scripts'] = function (Container $container) {
             return ScriptProxyCommand::routesFromConfig(($container['config']['routes.scripts'] ?? []));
+        };
+
+        /**
+         * Callbacks that register the services a module's scripts need, keyed by route prefix
+         * (for example `admin`). A callback receives the container the script is created with.
+         *
+         * The console reads a script's arguments by creating the script, without setting up
+         * its module. Each callback runs at most once, before the first script under its prefix
+         * is created. The container is not the one scripts run with.
+         *
+         * @return array<string, callable(\Pimple\Container): void>
+         */
+        $container['console/script-setups'] = function () {
+            return [];
         };
     }
 }

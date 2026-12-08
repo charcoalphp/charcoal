@@ -8,6 +8,8 @@ use Charcoal\Tests\AbstractTestCase;
 use Charcoal\Tests\App\Console\Fixture\BarCommand;
 use Charcoal\Tests\App\Console\Fixture\FooCommand;
 use Charcoal\Tests\App\Console\Fixture\HelperCommand;
+use Charcoal\Tests\App\Console\Fixture\OptionsScript;
+use Charcoal\Tests\App\Console\Fixture\SetupModule;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
 use InvalidArgumentException;
 use RuntimeException;
@@ -309,6 +311,154 @@ class ApplicationTest extends AbstractTestCase
         $command = $application->get('module:thing:run');
         $this->assertInstanceOf(ScriptProxyCommand::class, $command);
         $this->assertSame('module/thing/run', $command->getScriptRoute());
+    }
+
+    /**
+     * @param  array $scripts Extra script routes.
+     * @return Application
+     */
+    private function createScriptApplication(array $scripts = []): Application
+    {
+        OptionsScript::$created = 0;
+        OptionsScript::$setup = null;
+        SetupModule::$setups = 0;
+
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => array_replace([
+                    'fixture/options' => [
+                        'ident'   => 'charcoal/tests/app/console/fixture/options',
+                        'command' => 'fixture:options',
+                    ],
+                    'fixture/broken' => [
+                        'ident' => 'charcoal/tests/app/console/fixture/broken',
+                    ],
+                    'fixture/missing' => [
+                        'ident' => 'charcoal/tests/app/console/fixture/missing',
+                    ],
+                ], $scripts),
+            ],
+        ]);
+        $application->setAutoExit(false);
+
+        return $application;
+    }
+
+    public function testScriptDefinitionIsLoadedLazily()
+    {
+        $application = $this->createScriptApplication();
+
+        $tester = new ApplicationTester($application);
+        $this->assertSame(0, $tester->run([ 'command' => 'list' ]));
+        $this->assertStringContainsString('fixture:options', $tester->getDisplay());
+
+        $command = $application->get('fixture:options');
+        $this->assertSame('fixture/options', $command->getScriptRoute());
+
+        // Listing or looking up the command does not create the script.
+        $this->assertSame(0, OptionsScript::$created);
+
+        $definition = $command->getDefinition();
+        $this->assertSame(1, OptionsScript::$created);
+        $this->assertTrue($definition->hasOption('name'));
+        $this->assertTrue($definition->hasOption('late'));
+        $this->assertTrue($definition->hasOption('interactive'));
+        $this->assertFalse($definition->hasOption('help'));
+        $this->assertStringContainsString('(-n for this script)', $definition->getOption('name')->getDescription());
+
+        // Loaded once, and shared with the old names.
+        $oldName = $application->get('fixture/options');
+        $this->assertSame(
+            array_keys($definition->getOptions()),
+            array_keys($oldName->getNativeDefinition()->getOptions())
+        );
+        $this->assertSame(1, OptionsScript::$created);
+    }
+
+    public function testRunningScriptDoesNotLoadDefinition()
+    {
+        $application = $this->createScriptApplication();
+
+        $command = $application->get('fixture:options');
+        $this->assertFalse($command->wantsConsoleHelp([ '--name', 'foo' ]));
+        $this->assertSame(0, OptionsScript::$created);
+    }
+
+    public function testHelpShowsScriptDefinition()
+    {
+        $application = $this->createScriptApplication();
+
+        $tester = new ApplicationTester($application);
+        $this->assertSame(0, $tester->run([ 'command' => 'help', 'command_name' => 'fixture:options' ]));
+
+        $output = $tester->getDisplay();
+        $this->assertStringContainsString('--name=NAME', $output);
+        $this->assertStringContainsString('The name. (-n for this script)', $output);
+        $this->assertStringContainsString('Its options are read by the script itself.', $output);
+        $this->assertStringContainsString('Old names: fixture/options', $output);
+        $this->assertStringNotContainsString('--help</info>', $output);
+    }
+
+    public function testFailingScriptKeepsDefaultHelp()
+    {
+        $application = $this->createScriptApplication();
+
+        foreach ([ 'fixture:broken', 'fixture:missing' ] as $name) {
+            $tester = new ApplicationTester($application);
+            $this->assertSame(0, $tester->run([ 'command' => 'help', 'command_name' => $name ]), $name);
+
+            $output = $tester->getDisplay();
+            $this->assertStringContainsString('Its options are parsed by the script itself.', $output);
+            $this->assertStringContainsString('To see them, run:', $output);
+
+            // `--help` goes to the script.
+            $this->assertFalse($application->get($name)->wantsConsoleHelp([ '--help' ]));
+        }
+    }
+
+    public function testWantsConsoleHelp()
+    {
+        $application = $this->createScriptApplication();
+
+        $command = $application->get('fixture:options');
+        $this->assertTrue($command->wantsConsoleHelp([ '--help' ]));
+        $this->assertTrue($command->wantsConsoleHelp([ '--name', 'x', '-h' ]));
+        $this->assertFalse($command->wantsConsoleHelp([ '--', '--help' ]));
+        $this->assertFalse($command->wantsConsoleHelp([]));
+
+        // Old names keep the script's own usage.
+        $this->assertFalse($application->get('fixture/options')->wantsConsoleHelp([ '--help' ]));
+    }
+
+    public function testModuleSetupsRunOnceBeforeTheirScripts()
+    {
+        OptionsScript::$created = 0;
+        SetupModule::$setups = 0;
+
+        $application = $this->createApplication([
+            'modules' => [
+                'charcoal/tests/app/console/fixture/setup' => [],
+            ],
+            'routes' => [
+                'scripts' => [
+                    'other/options' => [ 'ident' => 'charcoal/tests/app/console/fixture/options' ],
+                ],
+            ],
+        ]);
+
+        // Scripts outside the prefix do not run the setup.
+        $application->get('other:options')->getDefinition();
+        $this->assertSame(0, SetupModule::$setups);
+        $this->assertNull(OptionsScript::$setup);
+
+        $application->get('setup:one')->getDefinition();
+        $application->get('setup:two')->getDefinition();
+        $this->assertSame(1, SetupModule::$setups);
+        $this->assertSame('registered', OptionsScript::$setup);
+        $this->assertSame(3, OptionsScript::$created);
+
+        // The application's own container is left as is.
+        $this->assertFalse(isset($application->getContainer()['fixture/setup']));
     }
 
     public function testRoutesFromConfig()

@@ -25,6 +25,9 @@ class AdminModuleTest extends AbstractTestCase
         $container['console/scripts'] = function () {
             return [ 'app/script' => [ 'ident' => 'app/script' ] ];
         };
+        $container['console/script-setups'] = function () {
+            return [];
+        };
 
         return $container;
     }
@@ -78,5 +81,23 @@ class AdminModuleTest extends AbstractTestCase
 
         // The app config is left as is.
         $this->assertArrayNotHasKey('attachment/migrate', ($container['config']['admin.routes.scripts'] ?? []));
+    }
+
+    /**
+     * @covers ::registerConsole
+     * @return void
+     */
+    public function testRegisterConsoleAddsAdminSetup()
+    {
+        $container = $this->createContainer();
+        AdminModule::registerConsole($container);
+
+        $setups = $container['console/script-setups'];
+        $this->assertArrayHasKey('admin', $setups);
+        $this->assertSame([ AdminModule::class, 'setUpConsoleServices' ], $setups['admin']);
+        $this->assertIsCallable($setups['admin']);
+
+        // The admin services are only registered when the setup runs.
+        $this->assertFalse(isset($container['admin/config']));
     }
 }

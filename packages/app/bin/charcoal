@@ -73,11 +73,16 @@ try {
 
 if ($isCommand) {
     $command = ($name === null ? null : $console->get($name));
-    if ($command instanceof ScriptProxyCommand) {
-        // Legacy scripts parse the raw arguments with CLImate (including `--help`),
+    $index   = ($name === null ? false : array_search($name, $argv, true));
+    $args    = ($index === false ? [] : array_slice($argv, ($index + 1)));
+
+    // `<name> --help` shows the Symfony help, made from the script's arguments.
+    // Old names, `-h` for scripts that use it, and scripts whose arguments
+    // cannot be read still get the script's own usage.
+    if ($command instanceof ScriptProxyCommand && !$command->wantsConsoleHelp($args)) {
+        // Legacy scripts parse the raw arguments with CLImate,
         // so skip Symfony's input parsing and give them the route they always had.
         $route = $command->getScriptRoute();
-        $index = array_search($name, $argv, true);
         if ($index !== false) {
             $argv[$index] = $route;
             $_SERVER['argv'][$index] = $route;

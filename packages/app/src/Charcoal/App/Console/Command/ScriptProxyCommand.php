@@ -3,8 +3,12 @@
 namespace Charcoal\App\Console\Command;
 
 use Charcoal\App\Console\Application;
+use Charcoal\App\Console\Script\ScriptDefinition;
 use LogicException;
+use Symfony\Component\Console\Application as SymfonyApplication;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -20,12 +24,26 @@ use Symfony\Component\Console\Output\OutputInterface;
  * so `charcoal list` stays readable.
  *
  * `bin/charcoal` runs these commands without Symfony's input parsing,
- * so the script's CLImate arguments (including `--help`) keep working.
+ * so the script's CLImate arguments keep working.
+ *
+ * The command's definition (arguments and options) is read from the script
+ * the first time Symfony needs it (`help`, `--help`, `list --format=json`,
+ * completion), through {@see Application::loadScriptDefinition()}.
+ * It only describes the script: the script still parses its own arguments.
+ * Arguments a script adds while it runs are not shown.
  */
 class ScriptProxyCommand extends Command
 {
+    /**
+     * Help text when the script's arguments could not be read.
+     */
     private const HELP = 'This command runs a legacy script. Its options are parsed by the script itself.' . "\n\n"
         . 'To see them, run: <info>%command.full_name% --help</info>';
+
+    /**
+     * Help text when the script's arguments are shown.
+     */
+    private const DEFINITION_HELP = 'This command runs a legacy script. Its options are read by the script itself.';
 
     /**
      * The script route, without a leading slash (for example `admin/user/create`).
@@ -35,13 +53,61 @@ class ScriptProxyCommand extends Command
     private $scriptRoute;
 
     /**
-     * @param string      $scriptRoute The script route.
-     * @param string|null $description The command description.
-     * @param string|null $name        The command name. Defaults to {@see self::commandName()}.
+     * The script's route config (`ident`, `controller`, …).
+     *
+     * @var array|\ArrayAccess
      */
-    public function __construct(string $scriptRoute, ?string $description = null, ?string $name = null)
-    {
-        $this->scriptRoute = trim($scriptRoute, '/');
+    private $scriptConfig;
+
+    /**
+     * The main command, if this is an old name.
+     *
+     * @var self|null
+     */
+    private $mainCommand;
+
+    /**
+     * The old names, listed in the help text.
+     *
+     * @var string[]
+     */
+    private $oldNames = [];
+
+    /**
+     * The script's definition: NULL if not loaded yet, FALSE if it could not be loaded.
+     *
+     * @var ScriptDefinition|false|null
+     */
+    private $scriptDefinition;
+
+    /**
+     * Whether the script's definition was applied to this command (or failed to load).
+     *
+     * @var boolean
+     */
+    private $definitionApplied = false;
+
+    /**
+     * Whether the definition must not be loaded now (see {@see self::getDefinition()}).
+     *
+     * @var boolean
+     */
+    private $deferDefinition = false;
+
+    /**
+     * @param string             $scriptRoute  The script route.
+     * @param string|null        $description  The command description.
+     * @param string|null        $name         The command name. Defaults to {@see self::commandName()}.
+     * @param array|\ArrayAccess $scriptConfig The script's route config.
+     */
+    public function __construct(
+        string $scriptRoute,
+        ?string $description = null,
+        ?string $name = null,
+        $scriptConfig = []
+    ) {
+        $this->scriptRoute  = trim($scriptRoute, '/');
+        $this->scriptConfig = $scriptConfig;
 
         parent::__construct(($name ?? self::commandName($this->scriptRoute)));
 
@@ -60,9 +126,10 @@ class ScriptProxyCommand extends Command
      */
     public function createOldName(string $name): self
     {
-        $command = new self($this->scriptRoute, $this->getDescription(), $name);
+        $command = new self($this->scriptRoute, $this->getDescription(), $name, $this->scriptConfig);
+        $command->mainCommand = $this;
         $command->setHidden(true);
-        $command->setHelp('Old name of <info>' . $this->getName() . '</info>.' . "\n\n" . self::HELP);
+        $command->updateHelp();
 
         return $command;
     }
@@ -75,14 +142,155 @@ class ScriptProxyCommand extends Command
      */
     public function setOldNames(array $names): self
     {
-        $help = self::HELP;
-        if ($names) {
-            $help .= "\n\n" . 'Old names: <info>' . implode('</info>, <info>', $names) . '</info>';
-        }
-
-        $this->setHelp($help);
+        $this->oldNames = array_values($names);
+        $this->updateHelp();
 
         return $this;
+    }
+
+    /**
+     * Whether this command is an old name (see {@see self::createOldName()}).
+     *
+     * @return boolean
+     */
+    public function isOldName(): bool
+    {
+        return ($this->mainCommand !== null);
+    }
+
+    /**
+     * @return array|\ArrayAccess
+     */
+    public function getScriptConfig()
+    {
+        return $this->scriptConfig;
+    }
+
+    /**
+     * Get the script's definition, loading it on first use.
+     *
+     * Old names share the main command's definition.
+     *
+     * @return ScriptDefinition|null NULL if it could not be loaded.
+     */
+    public function getScriptDefinition(): ?ScriptDefinition
+    {
+        if ($this->mainCommand !== null) {
+            return $this->mainCommand->getScriptDefinition();
+        }
+
+        if ($this->scriptDefinition === null) {
+            $application = $this->getApplication();
+            if (!$application instanceof Application) {
+                return null;
+            }
+
+            $this->scriptDefinition = ($application->loadScriptDefinition($this) ?? false);
+        }
+
+        return ($this->scriptDefinition ?: null);
+    }
+
+    /**
+     * Whether `--help` (or `-h`) in the given arguments should show the Symfony help
+     * instead of being passed to the script.
+     *
+     * Only for the new name, and only if the script's definition can be loaded.
+     * `-h` stays with the script when the script uses it for something else.
+     *
+     * @param  string[] $args The arguments after the command name.
+     * @return boolean
+     */
+    public function wantsConsoleHelp(array $args): bool
+    {
+        if ($this->isOldName()) {
+            return false;
+        }
+
+        $help = false;
+        $short = false;
+        foreach ($args as $arg) {
+            if ($arg === '--') {
+                break;
+            }
+
+            if ($arg === '--help') {
+                $help = true;
+            } elseif ($arg === '-h') {
+                $short = true;
+            }
+        }
+
+        if (!$help && !$short) {
+            return false;
+        }
+
+        $definition = $this->getScriptDefinition();
+        if ($definition === null) {
+            return false;
+        }
+
+        return ($help || !$definition->usesShortcut('h'));
+    }
+
+    /**
+     * Symfony reads each command's definition when it is added to the application
+     * (`Application::add()`). The script's definition is not loaded then,
+     * only when it is needed.
+     *
+     * @return InputDefinition
+     */
+    public function getDefinition(): InputDefinition
+    {
+        $caller = (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1] ?? []);
+        $adding = (isset($caller['class'], $caller['function'])
+            && is_a($caller['class'], SymfonyApplication::class, true)
+            && in_array($caller['function'], [ 'add', 'addCommand' ], true));
+
+        if (!$adding) {
+            $this->applyScriptDefinition();
+            return parent::getDefinition();
+        }
+
+        // The parent method also reads the native definition.
+        $this->deferDefinition = true;
+        try {
+            return parent::getDefinition();
+        } finally {
+            $this->deferDefinition = false;
+        }
+    }
+
+    /**
+     * @return InputDefinition
+     */
+    public function getNativeDefinition(): InputDefinition
+    {
+        $this->applyScriptDefinition();
+
+        return parent::getNativeDefinition();
+    }
+
+    /**
+     * @param  boolean $mergeArgs Whether to merge the application's arguments.
+     * @return void
+     */
+    public function mergeApplicationDefinition(bool $mergeArgs = true): void
+    {
+        $this->applyScriptDefinition();
+
+        parent::mergeApplicationDefinition($mergeArgs);
+    }
+
+    /**
+     * @param  boolean $short Whether to show the short version.
+     * @return string
+     */
+    public function getSynopsis(bool $short = false): string
+    {
+        $this->applyScriptDefinition();
+
+        return parent::getSynopsis($short);
     }
 
     /**
@@ -144,6 +352,65 @@ class ScriptProxyCommand extends Command
     public function getScriptRoute(): string
     {
         return $this->scriptRoute;
+    }
+
+    /**
+     * Use the script's definition and help text, once it is loaded.
+     *
+     * @return void
+     */
+    private function applyScriptDefinition(): void
+    {
+        // Already applied, failed, or being added to the application.
+        if ($this->definitionApplied || $this->deferDefinition) {
+            return;
+        }
+
+        if (!$this->getApplication() instanceof Application) {
+            return;
+        }
+
+        $this->definitionApplied = true;
+
+        $scriptDefinition = $this->getScriptDefinition();
+        if ($scriptDefinition === null) {
+            return;
+        }
+
+        // A copy, so each name merges the global options into its own.
+        $definition = new InputDefinition();
+        $definition->setArguments($scriptDefinition->getDefinition()->getArguments());
+        $definition->setOptions($scriptDefinition->getDefinition()->getOptions());
+        $this->setDefinition($definition);
+
+        $this->updateHelp();
+    }
+
+    /**
+     * Set the help text: the intro, the script notes and the old names.
+     *
+     * @return void
+     */
+    private function updateHelp(): void
+    {
+        $scriptDefinition = ($this->definitionApplied ? $this->getScriptDefinition() : null);
+
+        $help = ($scriptDefinition === null ? self::HELP : self::DEFINITION_HELP);
+
+        if ($scriptDefinition !== null && $scriptDefinition->getNotes()) {
+            $help .= "\n\n" . '<comment>Script notes:</comment>';
+            foreach ($scriptDefinition->getNotes() as $note) {
+                $help .= "\n  " . OutputFormatter::escape($note);
+            }
+        }
+
+        if ($this->mainCommand !== null) {
+            $help = 'Old name of <info>' . $this->mainCommand->getName() . '</info>.' . "\n\n" . $help;
+        } elseif ($this->oldNames) {
+            $help .= "\n\n" . 'Old names: <info>' . implode('</info>, <info>', $this->oldNames) . '</info>';
+        }
+
+        $this->setHelp($help);
     }
 
     /**

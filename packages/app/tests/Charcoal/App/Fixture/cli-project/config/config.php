@@ -15,6 +15,14 @@ $this->merge([
                 'command'     => 'fixture:args',
                 'description' => 'Fixture script with arguments',
             ],
+            // The class does not exist: its arguments cannot be read.
+            'test/broken' => [
+                'ident' => 'charcoal/tests/app/fixture/cli/missing',
+            ],
+            // Uses the h shortcut for its hard option.
+            'test/hard' => [
+                'ident' => 'charcoal/tests/app/fixture/cli/hard',
+            ],
             // Also an alias of `test:hello`: the console command wins.
             'test/shadowed' => [
                 'ident' => 'charcoal/tests/app/fixture/cli/hello',

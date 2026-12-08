@@ -83,13 +83,22 @@ class AdminModule extends AbstractModule implements
      * Add the admin scripts (`admin.routes.scripts`) to the console.
      *
      * The console does not set up this module, so the admin config is read
-     * without registering {@see AdminServiceProvider}.
+     * without registering {@see AdminServiceProvider}. The services are only
+     * registered when an admin script is created to read its arguments
+     * (see {@see self::setUpConsoleServices()}).
      *
      * @param  Container $container The application container.
      * @return void
      */
     public static function registerConsole(Container $container): void
     {
+        // Same prefix as `isPathAdmin()`, which is where admin scripts can run.
+        $container->extend('console/script-setups', function (array $setups) {
+            $setups['admin'] = [ static::class, 'setUpConsoleServices' ];
+            return $setups;
+        });
+
+
         $container->extend('console/scripts', function (array $scripts, Container $container) {
             $adminConfig = isset($container['admin/config'])
                 ? $container['admin/config']
@@ -102,6 +111,22 @@ class AdminModule extends AbstractModule implements
 
             return array_merge($scripts, $routes);
         });
+    }
+
+    /**
+     * Register the admin services that admin scripts need, as {@see self::setUp()} does,
+     * without the session, routes or handlers.
+     *
+     * Used by the console to create an admin script and read its arguments,
+     * in a container of its own (the console runs it once).
+     *
+     * @param  Container $container The container the script is created with.
+     * @return void
+     */
+    public static function setUpConsoleServices(Container $container): void
+    {
+        // Always registered, as in `setUp()`: a project can define `admin/config` itself.
+        $container->register(new AdminServiceProvider());
     }
 
     /**

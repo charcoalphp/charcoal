@@ -154,14 +154,60 @@ class CliSmokeTest extends AbstractTestCase
         $this->assertStringContainsString('Hello Charcoal', $output);
     }
 
-    public function testScriptHelpComesFromClimate()
+    public function testOldNameHelpComesFromClimate()
     {
-        [ $exitCode, $output ] = $this->runCli('test:args', '--help');
+        foreach ([ 'test/args', 'test:args' ] as $name) {
+            [ $exitCode, $output ] = $this->runCli($name, '--help');
+
+            $this->assertSame(0, $exitCode, $output);
+            $this->assertStringContainsString('Usage:', $output);
+            $this->assertStringContainsString('--name name (default: world)', $output);
+            $this->assertStringContainsString('Who to greet.', $output);
+            $this->assertStringNotContainsString('Options:', $output);
+        }
+    }
+
+    public function testHelpShowsScriptOptions()
+    {
+        foreach ([ [ 'help', 'fixture:args' ], [ 'fixture:args', '--help' ], [ 'fixture:args', '-h' ] ] as $args) {
+            [ $exitCode, $output ] = $this->runCli(...$args);
+
+            $this->assertSame(0, $exitCode, $output);
+            $this->assertStringContainsString('fixture:args [options]', $output);
+            $this->assertMatchesRegularExpression('/--name=NAME +Who to greet\. \[default: "world"\]/', $output);
+            $this->assertMatchesRegularExpression('/-i, --interactive +Ask any interactive question\./', $output);
+            $this->assertStringContainsString('Its options are read by the script itself.', $output);
+            $this->assertStringContainsString('Old names: test:args, test/args', $output);
+        }
+    }
+
+    public function testShortHelpGoesToScriptThatUsesIt()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:hard', '-h');
 
         $this->assertSame(0, $exitCode, $output);
-        $this->assertStringContainsString('Usage:', $output);
-        $this->assertStringContainsString('--name', $output);
-        $this->assertStringContainsString('Who to greet.', $output);
+        $this->assertSame('hard=yes', $output);
+
+        // `--help` still shows the Symfony help, with `-h` explained.
+        [ $exitCode, $output ] = $this->runCli('test:hard', '--help');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertMatchesRegularExpression('/--hard +Delete for good\. \(-h for this script\)/', $output);
+    }
+
+    public function testHelpForUnreadableScriptGoesToScript()
+    {
+        [ $exitCode, $output ] = $this->runCli('help', 'test:broken');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Its options are parsed by the script itself.', $output);
+        $this->assertStringContainsString('To see them, run:', $output);
+
+        // `--help` is passed to the script, which fails as before.
+        [ $exitCode, $output ] = $this->runCli('test:broken', '--help');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('Something went wrong!', $output);
     }
 
     public function testListShowsScripts()
@@ -195,6 +241,27 @@ class CliSmokeTest extends AbstractTestCase
         $data = json_decode($output, true);
         $names = array_column($data['commands'], 'name');
         $this->assertContains('fixture:args', $names);
+
+        $commands = array_column($data['commands'], null, 'name');
+        $this->assertArrayHasKey('name', $commands['fixture:args']['definition']['options']);
+    }
+
+    public function testCompletionSuggestsScriptOptions()
+    {
+        // What the bash completion script sends for `charcoal fixture:args --<TAB>`.
+        [ $exitCode, $output ] = $this->runCli(
+            '_complete',
+            '--no-interaction',
+            '-sbash',
+            '-c2',
+            '-icharcoal',
+            '-ifixture:args',
+            '-i--'
+        );
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('--name', $output);
+        $this->assertStringContainsString('--dry-run', $output);
     }
 
     public function testCompletionSuggestsScripts()

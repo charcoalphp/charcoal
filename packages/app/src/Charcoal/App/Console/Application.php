@@ -6,13 +6,19 @@ use Charcoal\App\App;
 use Charcoal\App\AppConfig;
 use Charcoal\App\AppContainer;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
+use Charcoal\App\Console\Script\ClimateDefinitionMapper;
+use Charcoal\App\Console\Script\ScriptDefinition;
 use Charcoal\App\Module\ConsoleModuleInterface;
+use Charcoal\App\Script\AbstractScript;
 use Composer\InstalledVersions;
 use InvalidArgumentException;
+use League\CLImate\CLImate;
+use ReflectionMethod;
 use RuntimeException;
 use Slim\Http\Environment as SlimEnvironment;
 use Symfony\Component\Console\Application as BaseApplication;
 use Symfony\Component\Console\Command\Command;
+use Throwable;
 
 /**
  * Charcoal Console Application
@@ -33,6 +39,10 @@ use Symfony\Component\Console\Command\Command;
  * uses their name or route.
  *
  * Modules that implement {@see ConsoleModuleInterface} can add to both services.
+ *
+ * A script's arguments are read only when its definition is needed (help,
+ * `list --format=json`, completion), in a separate container, so reading them
+ * does not change the container the script runs with.
  */
 class Application extends BaseApplication
 {
@@ -54,6 +64,25 @@ class Application extends BaseApplication
      * @var AppContainer|null
      */
     private $container;
+
+    /**
+     * The container used to create scripts to read their arguments.
+     *
+     * @var AppContainer|null
+     */
+    private $definitionContainer;
+
+    /**
+     * The script setups already run (see `console/script-setups`).
+     *
+     * @var array<string, true>
+     */
+    private $scriptSetupsDone = [];
+
+    /**
+     * @var ClimateDefinitionMapper|null
+     */
+    private $definitionMapper;
 
     /**
      * @param string $basePath The project's base path (the folder that holds `config/` and `vendor/`).
@@ -102,6 +131,136 @@ class Application extends BaseApplication
         }
 
         return $this->container;
+    }
+
+    /**
+     * Read a script's arguments and convert them to a Symfony definition.
+     *
+     * The script is created with the route's `controller` (or `ident`), through
+     * `script/factory`, in a separate container (see {@see self::getDefinitionContainer()})
+     * with its own CLImate instance. Its arguments are read after `init()`.
+     *
+     * @param  ScriptProxyCommand $command The script's command.
+     * @return ScriptDefinition|null NULL if the script could not be created or read.
+     */
+    public function loadScriptDefinition(ScriptProxyCommand $command): ?ScriptDefinition
+    {
+        try {
+            $arguments = $this->readScriptArguments($command->getScriptRoute(), $command->getScriptConfig());
+            if ($arguments === null) {
+                return null;
+            }
+
+            return $this->getDefinitionMapper()->map($arguments);
+        } catch (Throwable $e) {
+            // The help must never fail because of a script.
+            return null;
+        }
+    }
+
+    /**
+     * Create the script and read its arguments.
+     *
+     * @param  string             $route  The script route.
+     * @param  array|\ArrayAccess $config The script's route config.
+     * @return array|null The CLImate arguments, or NULL if there are none to read.
+     */
+    protected function readScriptArguments(string $route, $config): ?array
+    {
+        if (isset($config['controller']) && is_string($config['controller'])) {
+            $controller = $config['controller'];
+        } elseif (isset($config['ident']) && is_string($config['ident'])) {
+            $controller = $config['ident'];
+        } else {
+            return null;
+        }
+
+        $container = $this->getDefinitionContainer();
+        $this->runScriptSetups($route, $container);
+
+        // Same arguments as `script/factory`, with a CLImate instance of its own.
+        $factory = $container['script/factory'];
+        $args = $factory->arguments();
+        $args[0]['climate'] = new CLImate();
+
+        $script = $factory->create($controller, $args);
+
+        if ($script instanceof AbstractScript) {
+            // `init()` sets the arguments (and some scripts add more there).
+            $init = new ReflectionMethod($script, 'init');
+            $init->setAccessible(true);
+            $init->invoke($script);
+
+            return (array)$script->arguments();
+        }
+
+        if (method_exists($script, 'defaultArguments')) {
+            return (array)$script->defaultArguments();
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the container used to read script arguments, creating it on first use.
+     *
+     * It is separate from {@see self::getContainer()}, so services that a module
+     * registers to read its scripts (see `console/script-setups`) do not clash
+     * with the ones it registers when the script runs in the same process.
+     *
+     * @return AppContainer
+     */
+    protected function getDefinitionContainer(): AppContainer
+    {
+        if ($this->definitionContainer === null) {
+            $this->definitionContainer = new AppContainer([
+                // Some services add files to the config (for example `admin/config`).
+                'config' => clone $this->getAppConfig(),
+            ]);
+        }
+
+        return $this->definitionContainer;
+    }
+
+    /**
+     * @return ClimateDefinitionMapper
+     */
+    protected function getDefinitionMapper(): ClimateDefinitionMapper
+    {
+        if ($this->definitionMapper === null) {
+            $this->definitionMapper = new ClimateDefinitionMapper($this->getDefinition());
+        }
+
+        return $this->definitionMapper;
+    }
+
+    /**
+     * Run the setups (from `console/script-setups`) that match the route, at most once each.
+     *
+     * @param  string       $route     The script route.
+     * @param  AppContainer $container The container the script will be created with.
+     * @return void
+     */
+    private function runScriptSetups(string $route, AppContainer $container): void
+    {
+        $setups = ($this->getContainer()['console/script-setups'] ?? []);
+        if (!is_iterable($setups)) {
+            return;
+        }
+
+        foreach ($setups as $prefix => $setup) {
+            $prefix = (is_string($prefix) ? trim($prefix, '/') : '');
+            if (isset($this->scriptSetupsDone[$prefix]) || !is_callable($setup)) {
+                continue;
+            }
+
+            if ($prefix !== '' && $route !== $prefix && strpos($route, $prefix . '/') !== 0) {
+                continue;
+            }
+
+            $this->scriptSetupsDone[$prefix] = true;
+            $setup($container);
+        }
     }
 
     /**
@@ -305,7 +464,7 @@ class Application extends BaseApplication
                 $description = null;
             }
 
-            $command = new ScriptProxyCommand($route, $description, $names[0]);
+            $command = new ScriptProxyCommand($route, $description, $names[0], $config);
             $command->setOldNames(array_slice($names, 1));
             $proxies[] = $command;
 
