@@ -13,17 +13,17 @@ use Charcoal\Tests\AbstractTestCase;
 class CliSmokeTest extends AbstractTestCase
 {
     /**
-     * @param  string $route The script route, or empty for no argument.
+     * @param  string ...$args The CLI arguments (script route or command name, options).
      * @return array{0: int, 1: string} The exit code and the combined output.
      */
-    private function runCli(string $route): array
+    private function runCli(string ...$args): array
     {
         $bin     = dirname(__DIR__, 3) . '/bin/charcoal';
         $project = __DIR__ . '/Fixture/cli-project';
 
         $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($bin);
-        if ($route !== '') {
-            $command .= ' ' . escapeshellarg($route);
+        foreach ($args as $arg) {
+            $command .= ' ' . escapeshellarg($arg);
         }
 
         $cwd = getcwd();
@@ -67,11 +67,62 @@ class CliSmokeTest extends AbstractTestCase
         $this->assertStringContainsString('Something went wrong! [Fixture failure]', $output);
     }
 
-    public function testMissingArgumentExitsWithError()
+    public function testScriptAcceptsExtraArguments()
     {
-        [ $exitCode, $output ] = $this->runCli('');
+        [ $exitCode, $output ] = $this->runCli('test/hello', '--foo', 'bar');
 
-        $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('requires at least one parameter', $output);
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Hello from', $output);
+    }
+
+    public function testNoArgumentRunsList()
+    {
+        [ $exitCode, $output ] = $this->runCli();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Available commands:', $output);
+        $this->assertStringContainsString('test:hello', $output);
+        $this->assertStringContainsString('test:provider', $output);
+    }
+
+    public function testVersionOptionRunsConsole()
+    {
+        [ $exitCode, $output ] = $this->runCli('--version');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringStartsWith('Charcoal ', $output);
+    }
+
+    public function testConfigCommandRunsThroughConsole()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:hello');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Hello from command in', $output);
+        $this->assertStringEndsWith('cli-project', $output);
+    }
+
+    public function testProviderCommandRunsThroughConsole()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:provider');
+
+        $this->assertSame(3, $exitCode, $output);
+        $this->assertStringContainsString('Provider command failed', $output);
+    }
+
+    public function testCommandAliasWinsOverScriptRoute()
+    {
+        [ $exitCode, $output ] = $this->runCli('test/shadowed');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Hello from command in', $output);
+    }
+
+    public function testCommandHelp()
+    {
+        [ $exitCode, $output ] = $this->runCli('help', 'test:hello');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Fixture command from the config', $output);
     }
 }

@@ -6,9 +6,9 @@ declare(strict_types=1);
 error_reporting(E_ALL & ~E_DEPRECATED);
 
 use Charcoal\App\App;
-use Charcoal\App\AppConfig;
-use Charcoal\App\AppContainer;
+use Charcoal\App\Console\Application as ConsoleApplication;
 use Slim\Http\Environment as SlimEnvironment;
+use Symfony\Component\Console\Input\ArgvInput;
 
 // Ensure this is being used via a CLI
 if (PHP_SAPI !== 'cli') {
@@ -52,14 +52,6 @@ $baseDir = dirname(realpath($file), 2);
 global $argv;
 // phpcs:enable Squiz.PHP.GlobalKeyword.NotAllowed
 
-// Extract first CLI argument to act as a URI path (for Slim)
-if (!isset($argv[1])) {
-    fwrite(STDERR, 'This script requires at least one parameter: the script name.' . "\n");
-    exit(1);
-}
-
-$path = '/' . ltrim($argv[1], '/');
-
 // Default file path
 $confFile = $baseDir . '/config/config.php';
 if (!file_exists($confFile)) {
@@ -67,24 +59,29 @@ if (!file_exists($confFile)) {
     exit(1);
 }
 
-$config = new AppConfig([
-    'base_path' => $baseDir,
-]);
-$config->addFile($confFile);
-// The base path from the autoloader always wins, as before.
-$config->set('base_path', $baseDir);
+// The console application boots the config and container when first needed.
+$console = new ConsoleApplication($baseDir);
+$input   = new ArgvInput($argv);
+$name    = $input->getFirstArgument();
 
-// Serve the application from the web directory, as before.
-// Some scripts rely on relative paths from the public directory.
-$publicPath = $config['public_path'];
-if (is_string($publicPath) && is_dir($publicPath)) {
-    chdir($publicPath);
+try {
+    // No argument (runs `list`), or a registered command or alias.
+    $isCommand = ($name === null || $console->has($name));
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
 }
 
+if ($isCommand) {
+    exit($console->run($input));
+}
+
+// Anything else is a legacy script route, handled by Slim as before.
+// Extract first CLI argument to act as a URI path (for Slim)
+$path = '/' . ltrim($argv[1], '/');
+
 // Create container and configure it (with charcoal-config)
-$container = new AppContainer([
-    'config' => $config,
-]);
+$container = $console->getContainer();
 
 // Convert HTTP 404 Not Found to CLI-friendly error
 $container['notFoundHandler'] = function ($container) {
