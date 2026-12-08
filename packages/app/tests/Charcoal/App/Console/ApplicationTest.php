@@ -8,6 +8,7 @@ use Charcoal\Tests\AbstractTestCase;
 use Charcoal\Tests\App\Console\Fixture\BarCommand;
 use Charcoal\Tests\App\Console\Fixture\FooCommand;
 use Charcoal\Tests\App\Console\Fixture\HelperCommand;
+use Charcoal\App\Console\Command\ScriptProxyCommand;
 use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -189,5 +190,134 @@ class ApplicationTest extends AbstractTestCase
             new \Symfony\Component\Console\Input\ArrayInput([]),
             new \Symfony\Component\Console\Output\NullOutput()
         );
+    }
+
+    public function testScriptsBecomeProxyCommands()
+    {
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => [
+                    'foo/bar-baz' => [
+                        'ident'       => 'app/script/foo',
+                        'description' => 'Does foo',
+                    ],
+                    'custom' => [
+                        'ident' => 'app/script/custom',
+                        'route' => '/custom/route',
+                    ],
+                    'item/{id}' => [
+                        'ident' => 'app/script/item',
+                    ],
+                    'disabled' => false,
+                ],
+            ],
+        ]);
+
+        $command = $application->get('foo:bar-baz');
+        $this->assertInstanceOf(ScriptProxyCommand::class, $command);
+        $this->assertSame('foo/bar-baz', $command->getScriptRoute());
+        $this->assertSame([], $command->getAliases());
+        $this->assertFalse($command->isHidden());
+        $this->assertSame('Does foo', $command->getDescription());
+        $this->assertStringContainsString('foo/bar-baz', $command->getHelp());
+
+        // The route is a hidden command that runs the same script.
+        $oldName = $application->get('foo/bar-baz');
+        $this->assertInstanceOf(ScriptProxyCommand::class, $oldName);
+        $this->assertTrue($oldName->isHidden());
+        $this->assertSame('foo/bar-baz', $oldName->getScriptRoute());
+        $this->assertStringContainsString('foo:bar-baz', $oldName->getHelp());
+
+        // The `route` option wins over the key.
+        $this->assertTrue($application->has('custom:route'));
+        $this->assertFalse($application->has('custom'));
+        // Without a description, the script's ident is used.
+        $this->assertSame('app/script/custom', $application->get('custom:route')->getDescription());
+
+        // Routes with placeholders and disabled entries are skipped.
+        $this->assertFalse($application->has('item:{id}'));
+        $this->assertFalse($application->has('disabled'));
+    }
+
+    public function testCommandsWinOverScripts()
+    {
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => [
+                    'fixture/foo' => [ 'ident' => 'app/script/foo' ],
+                    'fixture/bar' => [ 'ident' => 'app/script/bar' ],
+                ],
+            ],
+            'console' => [
+                'commands' => [ FooCommand::class, BarCommand::class ],
+            ],
+        ]);
+
+        // Both script routes are taken by the commands' names and aliases.
+        $this->assertInstanceOf(FooCommand::class, $application->get('fixture/foo'));
+        $this->assertInstanceOf(FooCommand::class, $application->get('fixture:foo'));
+        $this->assertInstanceOf(BarCommand::class, $application->get('fixture/bar'));
+        $this->assertInstanceOf(BarCommand::class, $application->get('fixture:bar'));
+    }
+
+    public function testScriptsCanSetTheirCommandName()
+    {
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => [
+                    'foo/bar' => [
+                        'ident'   => 'app/script/foo',
+                        'command' => 'nice:name',
+                    ],
+                    // `fixture:foo` is taken by FooCommand: the other names are kept.
+                    'baz/qux' => [
+                        'ident'   => 'app/script/baz',
+                        'command' => 'fixture:foo',
+                    ],
+                ],
+            ],
+            'console' => [
+                'commands' => [ FooCommand::class ],
+            ],
+        ]);
+
+        $command = $application->get('nice:name');
+        $this->assertInstanceOf(ScriptProxyCommand::class, $command);
+        $this->assertSame('nice:name', $command->getName());
+        $this->assertSame([], $command->getAliases());
+        foreach ([ 'foo:bar', 'foo/bar' ] as $oldName) {
+            $this->assertTrue($application->get($oldName)->isHidden());
+            $this->assertSame('foo/bar', $application->get($oldName)->getScriptRoute());
+            $this->assertStringContainsString($oldName, $command->getHelp());
+        }
+
+        $this->assertInstanceOf(FooCommand::class, $application->get('fixture:foo'));
+        $command = $application->get('baz:qux');
+        $this->assertInstanceOf(ScriptProxyCommand::class, $command);
+        $this->assertFalse($command->isHidden());
+        $this->assertTrue($application->get('baz/qux')->isHidden());
+    }
+
+    public function testModulesCanAddScripts()
+    {
+        $application = $this->createApplication([
+            'modules' => [
+                'charcoal/tests/app/console/fixture/scripts' => [],
+            ],
+        ]);
+
+        $command = $application->get('module:thing:run');
+        $this->assertInstanceOf(ScriptProxyCommand::class, $command);
+        $this->assertSame('module/thing/run', $command->getScriptRoute());
+    }
+
+    public function testRoutesFromConfig()
+    {
+        $this->assertSame([], ScriptProxyCommand::routesFromConfig(null));
+        $this->assertSame(
+            [ 'admin/user/create' => [ 'ident' => 'x' ] ],
+            ScriptProxyCommand::routesFromConfig([ '/user/create/' => [ 'ident' => 'x' ] ], '/admin/')
+        );
+        $this->assertSame('admin:user:create', ScriptProxyCommand::commandName('/admin/user/create'));
     }
 }

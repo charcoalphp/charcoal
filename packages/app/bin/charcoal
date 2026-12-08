@@ -5,9 +5,8 @@ declare(strict_types=1);
 
 error_reporting(E_ALL & ~E_DEPRECATED);
 
-use Charcoal\App\App;
 use Charcoal\App\Console\Application as ConsoleApplication;
-use Slim\Http\Environment as SlimEnvironment;
+use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Symfony\Component\Console\Input\ArgvInput;
 
 // Ensure this is being used via a CLI
@@ -73,51 +72,22 @@ try {
 }
 
 if ($isCommand) {
+    $command = ($name === null ? null : $console->get($name));
+    if ($command instanceof ScriptProxyCommand) {
+        // Legacy scripts parse the raw arguments with CLImate (including `--help`),
+        // so skip Symfony's input parsing and give them the route they always had.
+        $route = $command->getScriptRoute();
+        $index = array_search($name, $argv, true);
+        if ($index !== false) {
+            $argv[$index] = $route;
+            $_SERVER['argv'][$index] = $route;
+        }
+
+        exit($console->runScript($route));
+    }
+
     exit($console->run($input));
 }
 
 // Anything else is a legacy script route, handled by Slim as before.
-// Extract first CLI argument to act as a URI path (for Slim)
-$path = '/' . ltrim($argv[1], '/');
-
-// Create container and configure it (with charcoal-config)
-$container = $console->getContainer();
-
-// Convert HTTP 404 Not Found to CLI-friendly error
-$container['notFoundHandler'] = function ($container) {
-    return function ($request, $response) use ($container) {
-        return $container['response']
-            ->withStatus(404)
-            ->write(sprintf(
-                'Script "%s" not found' . "\n",
-                $container['request']->getUri()->getPath()
-            ));
-    };
-};
-
-// Convert HTTP 500 Server Error to CLI-friendly error
-$container['errorHandler'] = function ($container) {
-    return function ($request, $response, $exception) use ($container) {
-        return $container['response']
-            ->withStatus(500)
-            ->write(sprintf(
-                'Something went wrong! [%s]' . "\n",
-                $exception->getMessage()
-            ));
-    };
-};
-
-// Create a fake HTTP environment from the first CLI argument
-$container['environment'] = function ($container) use ($path) {
-    return SlimEnvironment::mock([
-        'PATH_INFO'   => $path,
-        'REQUEST_URI' => $path,
-    ]);
-};
-
-// Charcoal / Slim is the main app
-$app = App::instance($container);
-$response = $app->run();
-
-// Map HTTP error statuses (404 not found, 500 error) to a non-zero exit code
-exit($response->getStatusCode() >= 400 ? 1 : 0);
+exit($console->runScript($argv[1]));

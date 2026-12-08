@@ -5,16 +5,23 @@ namespace Charcoal\Admin;
 // From PSR-7
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
+// From Pimple
+use Pimple\Container;
+// From 'charcoal-config'
+use Charcoal\Config\GenericConfig;
 // From 'charcoal-app'
+use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Charcoal\App\Handler\HandlerInterface;
 use Charcoal\App\Module\AbstractModule;
+use Charcoal\App\Module\ConsoleModuleInterface;
 // From 'charcoal-admin'
 use Charcoal\Admin\ServiceProvider\AdminServiceProvider;
 
 /**
  * Charcoal Administration Module
  */
-class AdminModule extends AbstractModule
+class AdminModule extends AbstractModule implements
+    ConsoleModuleInterface
 {
     /**
      * Charcoal Administration Setup.
@@ -70,6 +77,73 @@ class AdminModule extends AbstractModule
                     ->add('charcoal/admin/module:setupHandlers');
 
         return $this;
+    }
+
+    /**
+     * Add the admin scripts (`admin.routes.scripts`) to the console.
+     *
+     * The console does not set up this module, so the admin config is read
+     * without registering {@see AdminServiceProvider}.
+     *
+     * @param  Container $container The application container.
+     * @return void
+     */
+    public static function registerConsole(Container $container): void
+    {
+        $container->extend('console/scripts', function (array $scripts, Container $container) {
+            $adminConfig = isset($container['admin/config'])
+                ? $container['admin/config']
+                : static::createConsoleAdminConfig($container);
+
+            $routes = ScriptProxyCommand::routesFromConfig(
+                ($adminConfig['routes']['scripts'] ?? []),
+                $adminConfig->basePath()
+            );
+
+            return array_merge($scripts, $routes);
+        });
+    }
+
+    /**
+     * Build the admin config the same way the `admin/config` service does,
+     * without merging the extra admin config files into the app config.
+     *
+     * @param  Container $container The application container.
+     * @return Config
+     */
+    protected static function createConsoleAdminConfig(Container $container): Config
+    {
+        $appConfig = $container['config'];
+
+        $adminConfig = $appConfig['admin'];
+        $adminConfig = ($adminConfig instanceof Config)
+            ? clone $adminConfig
+            : new Config(is_array($adminConfig) ? $adminConfig : null);
+
+        $extraConfigs = [];
+
+        if (isset($container['module/classes'])) {
+            foreach ($container['module/classes'] as $module) {
+                if (defined(sprintf('%s::ADMIN_CONFIG', $module))) {
+                    array_push($extraConfigs, ...(array)$module::ADMIN_CONFIG);
+                }
+            }
+        }
+
+        if (!empty($appConfig['admin_config'])) {
+            $appAdminConfigs = $appConfig->resolveValues((array)$appConfig['admin_config']);
+            array_push($extraConfigs, ...$appAdminConfigs);
+        }
+
+        foreach ($extraConfigs as $path) {
+            $extra = new GenericConfig();
+            $extra->addFile($appConfig['base_path'] . DIRECTORY_SEPARATOR . ltrim($path, '/'));
+            if (isset($extra['admin'])) {
+                $adminConfig->merge($extra['admin']);
+            }
+        }
+
+        return $adminConfig;
     }
 
     /**

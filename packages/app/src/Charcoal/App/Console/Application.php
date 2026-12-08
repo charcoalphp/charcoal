@@ -2,11 +2,15 @@
 
 namespace Charcoal\App\Console;
 
+use Charcoal\App\App;
 use Charcoal\App\AppConfig;
 use Charcoal\App\AppContainer;
+use Charcoal\App\Console\Command\ScriptProxyCommand;
+use Charcoal\App\Module\ConsoleModuleInterface;
 use Composer\InstalledVersions;
 use InvalidArgumentException;
 use RuntimeException;
+use Slim\Http\Environment as SlimEnvironment;
 use Symfony\Component\Console\Application as BaseApplication;
 use Symfony\Component\Console\Command\Command;
 
@@ -23,6 +27,12 @@ use Symfony\Component\Console\Command\Command;
  *
  * Both accept a list of class names, or a map of class names to booleans
  * (`false` disables a command). The service also accepts command instances.
+ *
+ * Legacy scripts (`routes.scripts`, collected in the `console/scripts` service)
+ * are added as {@see ScriptProxyCommand} commands, unless a command already
+ * uses their name or route.
+ *
+ * Modules that implement {@see ConsoleModuleInterface} can add to both services.
  */
 class Application extends BaseApplication
 {
@@ -104,7 +114,63 @@ class Application extends BaseApplication
      */
     protected function getDefaultCommands(): array
     {
-        return array_merge(parent::getDefaultCommands(), $this->resolveCommands());
+        $commands = array_merge(parent::getDefaultCommands(), $this->resolveCommands());
+
+        return array_merge($commands, $this->resolveScriptCommands($commands));
+    }
+
+    /**
+     * Run a legacy script route with Slim, the way `bin/charcoal` always has.
+     *
+     * The response is sent to the output by Slim.
+     *
+     * @param  string $route The script route (for example `admin/user/create`).
+     * @return int The exit code: 1 if the script was not found or failed.
+     */
+    public function runScript(string $route): int
+    {
+        $path = '/' . ltrim($route, '/');
+
+        $container = $this->getContainer();
+
+        // Convert HTTP 404 Not Found to CLI-friendly error
+        $container['notFoundHandler'] = function ($container) {
+            return function ($request, $response) use ($container) {
+                return $container['response']
+                    ->withStatus(404)
+                    ->write(sprintf(
+                        'Script "%s" not found' . "\n",
+                        $container['request']->getUri()->getPath()
+                    ));
+            };
+        };
+
+        // Convert HTTP 500 Server Error to CLI-friendly error
+        $container['errorHandler'] = function ($container) {
+            return function ($request, $response, $exception) use ($container) {
+                return $container['response']
+                    ->withStatus(500)
+                    ->write(sprintf(
+                        'Something went wrong! [%s]' . "\n",
+                        $exception->getMessage()
+                    ));
+            };
+        };
+
+        // Create a fake HTTP environment from the script route
+        $container['environment'] = function () use ($path) {
+            return SlimEnvironment::mock([
+                'PATH_INFO'   => $path,
+                'REQUEST_URI' => $path,
+            ]);
+        };
+
+        // Charcoal / Slim is the main app
+        $app = App::instance($container);
+        $response = $app->run();
+
+        // Map HTTP error statuses (404 not found, 500 error) to a non-zero exit code
+        return ($response->getStatusCode() >= 400 ? 1 : 0);
     }
 
     /**
@@ -146,6 +212,7 @@ class Application extends BaseApplication
     protected function resolveCommands(): array
     {
         $container = $this->getContainer();
+        $this->registerModuleConsoles($container);
 
         // The config comes last, so the project can disable any command.
         $entries = [];
@@ -177,6 +244,100 @@ class Application extends BaseApplication
         }
 
         return $commands;
+    }
+
+    /**
+     * Create a proxy command for each legacy script.
+     *
+     * The command is named after the script's `command` key, or its route.
+     * The other names are kept as hidden commands (see {@see ScriptProxyCommand}).
+     * The description is the script's `description` key, or its ident.
+     *
+     * A command always wins over a script: if a command uses the script's
+     * route, the script is skipped; if it uses one of the script's other
+     * names, the script keeps the names that are left.
+     *
+     * @param  Command[] $commands The commands already registered.
+     * @return ScriptProxyCommand[]
+     */
+    protected function resolveScriptCommands(array $commands): array
+    {
+        $taken = [];
+        foreach ($commands as $command) {
+            $taken[(string)$command->getName()] = true;
+            foreach ($command->getAliases() as $alias) {
+                $taken[$alias] = true;
+            }
+        }
+
+        $scripts = ($this->getContainer()['console/scripts'] ?? []);
+        if (!is_iterable($scripts)) {
+            return [];
+        }
+
+        $proxies = [];
+        foreach ($scripts as $route => $config) {
+            $route = trim((string)$route, '/');
+
+            // A command that uses the route runs instead of the script.
+            if (isset($taken[$route])) {
+                continue;
+            }
+
+            // The `command` name first, then the default name, then the route.
+            $names = [];
+            if (isset($config['command']) && is_string($config['command']) && $config['command'] !== '') {
+                $names[] = $config['command'];
+            }
+            $names[] = ScriptProxyCommand::commandName($route);
+            $names[] = $route;
+
+            // Names already used by a command (or an earlier script) are left to it.
+            $names = array_values(array_unique(array_filter($names, function ($name) use ($taken) {
+                return !isset($taken[$name]);
+            })));
+
+            if (isset($config['description']) && is_string($config['description'])) {
+                $description = $config['description'];
+            } elseif (isset($config['ident']) && is_string($config['ident'])) {
+                $description = $config['ident'];
+            } else {
+                $description = null;
+            }
+
+            $command = new ScriptProxyCommand($route, $description, $names[0]);
+            $command->setOldNames(array_slice($names, 1));
+            $proxies[] = $command;
+
+            foreach (array_slice($names, 1) as $oldName) {
+                $proxies[] = $command->createOldName($oldName);
+            }
+
+            foreach ($names as $name) {
+                $taken[$name] = true;
+            }
+        }
+
+        return $proxies;
+    }
+
+    /**
+     * Let modules add their commands and scripts.
+     *
+     * @param  AppContainer $container The application container.
+     * @return void
+     */
+    private function registerModuleConsoles(AppContainer $container): void
+    {
+        if (empty($container['config']['modules']) || !isset($container['module/classes'])) {
+            return;
+        }
+
+        foreach ($container['module/classes'] as $module) {
+            if (is_string($module) && is_subclass_of($module, ConsoleModuleInterface::class)) {
+                $module::registerConsole($container);
+            }
+        }
     }
 
     /**

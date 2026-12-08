@@ -125,4 +125,101 @@ class CliSmokeTest extends AbstractTestCase
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString('Fixture command from the config', $output);
     }
+
+    public function testScriptRunsByCommandName()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:args', '--name', 'Charcoal');
+
+        $this->assertSame(0, $exitCode, $output);
+        // The script sees the legacy route, as before.
+        $this->assertStringContainsString('route=test/args', $output);
+        $this->assertStringContainsString('Hello Charcoal', $output);
+    }
+
+    public function testScriptRunsByCustomName()
+    {
+        [ $exitCode, $output ] = $this->runCli('fixture:args', '--name', 'Charcoal');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('route=test/args', $output);
+        $this->assertStringContainsString('Hello Charcoal', $output);
+    }
+
+    public function testScriptRunsByRoute()
+    {
+        [ $exitCode, $output ] = $this->runCli('test/args', '--name=Charcoal');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('route=test/args', $output);
+        $this->assertStringContainsString('Hello Charcoal', $output);
+    }
+
+    public function testScriptHelpComesFromClimate()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:args', '--help');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Usage:', $output);
+        $this->assertStringContainsString('--name', $output);
+        $this->assertStringContainsString('Who to greet.', $output);
+    }
+
+    public function testListShowsScripts()
+    {
+        [ $exitCode, $output ] = $this->runCli('list');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertMatchesRegularExpression(
+            '/fixture:args +Fixture script with arguments/',
+            $output
+        );
+        $this->assertStringContainsString('test:fail', $output);
+        // Old names are hidden.
+        $this->assertStringNotContainsString('test/args', $output);
+        $this->assertStringNotContainsString('test:args', $output);
+    }
+
+    public function testHelpListsOldNames()
+    {
+        [ $exitCode, $output ] = $this->runCli('help', 'fixture:args');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Old names: test:args, test/args', $output);
+    }
+
+    public function testListAsJson()
+    {
+        [ $exitCode, $output ] = $this->runCli('list', '--format=json');
+
+        $this->assertSame(0, $exitCode, $output);
+        $data = json_decode($output, true);
+        $names = array_column($data['commands'], 'name');
+        $this->assertContains('fixture:args', $names);
+    }
+
+    public function testCompletionSuggestsScripts()
+    {
+        // What the bash completion script sends for `charcoal fix<TAB>`.
+        [ $exitCode, $output ] = $this->runCli(
+            '_complete',
+            '--no-interaction',
+            '-sbash',
+            '-c1',
+            '-icharcoal',
+            '-ifix'
+        );
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('fixture:args', $output);
+        // Old names are hidden, so they are not suggested.
+        $this->assertStringNotContainsString('test:args', $output);
+    }
+
+    public function testFailingScriptByCommandName()
+    {
+        [ $exitCode, $output ] = $this->runCli('test:fail');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Something went wrong! [Fixture failure]', $output);
+    }
 }

@@ -2,14 +2,17 @@
 
 namespace Charcoal\App\ServiceProvider;
 
+use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
 
 /**
  * Console Service Provider
  *
- * Defines `console/commands`, the commands added by service providers
- * to `Charcoal\App\Console\Application`.
+ * Defines the services read by `Charcoal\App\Console\Application`:
+ *
+ * - `console/commands`: the commands added by service providers;
+ * - `console/scripts`: the legacy scripts shown as commands.
  *
  * A package adds its commands from its own service provider:
  *
@@ -37,6 +40,18 @@ class ConsoleServiceProvider implements ServiceProviderInterface
          */
         $container['console/commands'] = function () {
             return [];
+        };
+
+        /**
+         * Legacy script configs, keyed by route (for example `admin/user/create`).
+         *
+         * Starts with the app's `routes.scripts`. Modules add their own
+         * (see `Charcoal\App\Module\ConsoleModuleInterface`).
+         *
+         * @return array<string, array|\ArrayAccess>
+         */
+        $container['console/scripts'] = function (Container $container) {
+            return ScriptProxyCommand::routesFromConfig(($container['config']['routes.scripts'] ?? []));
         };
     }
 }
