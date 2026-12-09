@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.4.5](https://github.com/charcoalphp/charcoal/compare/v5.4.4...v5.4.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **admin:** Add Tabulator L10N input translations ([11c5e0f](https://github.com/charcoalphp/charcoal/commit/11c5e0f1be269d6d8e630d5fbb4ce062349bbfd0))
+* **translator:** Replace Symfony CsvFileLoader ([dbc4c46](https://github.com/charcoalphp/charcoal/commit/dbc4c467f6c4c05924692019636f7b6f0731557e))
+
 ## [5.4.4](https://github.com/charcoalphp/charcoal/compare/v5.4.3...v5.4.4) (2026-12-09)
 
 
