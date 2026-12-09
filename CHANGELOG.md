@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.3](https://github.com/charcoalphp/charcoal/compare/v5.4.2...v5.4.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **user:** accept integer user IDs in auth tokens ([277ee69](https://github.com/charcoalphp/charcoal/commit/277ee698c369e72f411e12de375e9e6666d03049))
+
 ## [5.4.2](https://github.com/charcoalphp/charcoal/compare/v5.4.1...v5.4.2) (2026-12-07)
 
 
