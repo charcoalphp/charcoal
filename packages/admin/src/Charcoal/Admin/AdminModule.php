@@ -21,6 +21,8 @@ use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
 use Charcoal\Admin\Console\Command\ModelListCommand;
+use Charcoal\Admin\Console\Command\UserListCommand;
+use Charcoal\Admin\Console\Command\UserRoleListCommand;
 use Charcoal\Admin\ServiceProvider\AdminServiceProvider;
 
 /**
@@ -112,6 +114,8 @@ class AdminModule extends AbstractModule implements
             $commands[] = DbSyncCommand::class;
             $commands[] = MakeModelCommand::class;
             $commands[] = ModelListCommand::class;
+            $commands[] = UserListCommand::class;
+            $commands[] = UserRoleListCommand::class;
             return $commands;
         });
 

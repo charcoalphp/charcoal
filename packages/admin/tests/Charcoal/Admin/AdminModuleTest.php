@@ -8,6 +8,8 @@ use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
 use Charcoal\Admin\Console\Command\ModelListCommand;
+use Charcoal\Admin\Console\Command\UserListCommand;
+use Charcoal\Admin\Console\Command\UserRoleListCommand;
 use Charcoal\App\AppConfig;
 use Charcoal\Tests\AbstractTestCase;
 use Pimple\Container;
@@ -151,6 +153,8 @@ class AdminModuleTest extends AbstractTestCase
             DbSyncCommand::class,
             MakeModelCommand::class,
             ModelListCommand::class,
+            UserListCommand::class,
+            UserRoleListCommand::class,
         ], $container['console/commands']);
     }
 
