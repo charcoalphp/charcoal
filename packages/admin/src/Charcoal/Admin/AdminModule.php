@@ -10,6 +10,7 @@ use Pimple\Container;
 // From 'charcoal-config'
 use Charcoal\Config\GenericConfig;
 // From 'charcoal-app'
+use Charcoal\App\Console\Command\RouteListCommand;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Charcoal\App\Handler\HandlerInterface;
 use Charcoal\App\Module\AbstractModule;
@@ -84,7 +85,7 @@ class AdminModule extends AbstractModule implements
     }
 
     /**
-     * Add the admin scripts (`admin.routes.scripts`) and commands (`db:sync`,
+     * Add the admin scripts (`admin.routes.scripts`), routes (for `route:list`) and commands (`db:sync`,
      * `db:install`, `make:model`, `model:list`) to the console, and the `admin/install-types`
      * service (the admin config's `install_types`, read by `db:install`).
      *
@@ -121,6 +122,16 @@ class AdminModule extends AbstractModule implements
             );
 
             return array_merge($scripts, $routes);
+        });
+
+        $container->extend('console/routes', function (array $routes, Container $container) {
+            $adminConfig = static::getConsoleAdminConfig($container);
+
+            return array_merge($routes, RouteListCommand::routesFromConfig(
+                ($adminConfig['routes'] ?? []),
+                $adminConfig->basePath(),
+                'admin'
+            ));
         });
 
         if (!isset($container['admin/install-types'])) {

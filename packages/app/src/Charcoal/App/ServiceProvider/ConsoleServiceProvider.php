@@ -2,6 +2,10 @@
 
 namespace Charcoal\App\ServiceProvider;
 
+use Charcoal\App\Console\Command\AboutCommand;
+use Charcoal\App\Console\Command\ConfigShowCommand;
+use Charcoal\App\Console\Command\MakeCommandCommand;
+use Charcoal\App\Console\Command\RouteListCommand;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
@@ -11,10 +15,12 @@ use Pimple\ServiceProviderInterface;
  *
  * Defines the services read by `Charcoal\App\Console\Application`:
  *
- * - `console/commands`: the commands added by service providers;
+ * - `console/commands`: the commands added by service providers
+ *   (starts with the app commands: `about`, `config:show`, `route:list`, `make:command`);
  * - `console/scripts`: the legacy scripts shown as commands;
  * - `console/script-setups`: callbacks that prepare a container before
- *   a script is created to read its arguments (for the help).
+ *   a script is created to read its arguments (for the help);
+ * - `console/routes`: the routes shown by `route:list`.
  *
  * A package adds its commands from its own service provider:
  *
@@ -41,7 +47,12 @@ class ConsoleServiceProvider implements ServiceProviderInterface
          * @return array<string|\Symfony\Component\Console\Command\Command>
          */
         $container['console/commands'] = function () {
-            return [];
+            return [
+                AboutCommand::class,
+                ConfigShowCommand::class,
+                MakeCommandCommand::class,
+                RouteListCommand::class,
+            ];
         };
 
         /**
@@ -68,6 +79,19 @@ class ConsoleServiceProvider implements ServiceProviderInterface
          */
         $container['console/script-setups'] = function () {
             return [];
+        };
+
+        /**
+         * The template, action and script routes shown by `route:list`.
+         *
+         * Starts with the app's `routes`. Modules add their own
+         * (see `Charcoal\App\Module\ConsoleModuleInterface`), with
+         * {@see RouteListCommand::routesFromConfig()}.
+         *
+         * @return array<int, array<string, mixed>>
+         */
+        $container['console/routes'] = function (Container $container) {
+            return RouteListCommand::routesFromConfig(($container['config']['routes'] ?? []));
         };
     }
 }

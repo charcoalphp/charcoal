@@ -35,6 +35,9 @@ class AdminModuleTest extends AbstractTestCase
         $container['console/commands'] = function () {
             return [];
         };
+        $container['console/routes'] = function () {
+            return [];
+        };
 
         return $container;
     }
@@ -106,6 +109,30 @@ class AdminModuleTest extends AbstractTestCase
 
         // The admin services are only registered when the setup runs.
         $this->assertFalse(isset($container['admin/config']));
+    }
+
+    /**
+     * @covers ::registerConsole
+     * @return void
+     */
+    public function testRegisterConsoleAddsAdminRoutes()
+    {
+        $container = $this->createContainer();
+        AdminModule::registerConsole($container);
+
+        $routes = [];
+        foreach ($container['console/routes'] as $route) {
+            $routes[$route['type'] . ' ' . $route['path']] = $route;
+        }
+
+        $this->assertArrayHasKey('template /admin/login', $routes);
+        $this->assertSame('charcoal/admin/template/login', $routes['template /admin/login']['controller']);
+        $this->assertSame([ 'GET' ], $routes['template /admin/login']['methods']);
+        $this->assertSame('admin', $routes['template /admin/login']['module']);
+        $this->assertArrayHasKey('template /admin[/[home]]', $routes);
+        $this->assertArrayHasKey('action /admin/login', $routes);
+        $this->assertSame([ 'POST' ], $routes['action /admin/login']['methods']);
+        $this->assertArrayHasKey('script admin/user/create', $routes);
     }
 
     /**

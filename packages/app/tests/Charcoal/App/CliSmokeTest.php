@@ -289,4 +289,22 @@ class CliSmokeTest extends AbstractTestCase
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('Something went wrong! [Fixture failure]', $output);
     }
+
+    public function testAppCommandsRunThroughConsole()
+    {
+        [ $exitCode, $output ] = $this->runCli('route:list', '--type=script', '--json');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertContains('test/args', array_column(json_decode($output, true), 'path'));
+
+        [ $exitCode, $output ] = $this->runCli('config:show', 'routes.scripts.test/args.command');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertSame('fixture:args', $output);
+
+        [ $exitCode, $output ] = $this->runCli('about', '--json');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertSame(PHP_VERSION, json_decode($output, true)['php']['Version']);
+    }
 }
