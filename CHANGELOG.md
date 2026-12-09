@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.4](https://github.com/charcoalphp/charcoal/compare/v5.4.3...v5.4.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **admin:** Set CSRF token persistent to avoid refreshing login page. ([d1fa1dc](https://github.com/charcoalphp/charcoal/commit/d1fa1dca3f66040eccd455fba3caf8d1d7c1f6e4))
+
 ## [5.4.3](https://github.com/charcoalphp/charcoal/compare/v5.4.2...v5.4.3) (2026-12-09)
 
 
