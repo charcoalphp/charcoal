@@ -95,19 +95,19 @@ abstract class AbstractAuthToken extends AbstractModel implements
     }
 
     /**
-     * @param  string $id The user ID.
-     * @throws InvalidArgumentException If the user ID is not a string.
+     * @param  string|integer $id The user ID. Integers come from auto-incremented keys.
+     * @throws InvalidArgumentException If the user ID is not a string or an integer.
      * @return self
      */
     public function setUserId($id)
     {
-        if (!is_string($id)) {
+        if (!is_string($id) && !is_int($id)) {
             throw new InvalidArgumentException(
-                'Set User ID: identifier must be a string'
+                'Set User ID: identifier must be a string or an integer'
             );
         }
 
-        $this->userId = $id;
+        $this->userId = (string)$id;
         return $this;
     }
 
