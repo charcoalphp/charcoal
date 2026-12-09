@@ -8,6 +8,7 @@ use Charcoal\App\AppContainer;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Charcoal\App\Console\Script\ClimateDefinitionMapper;
 use Charcoal\App\Console\Script\ScriptDefinition;
+use Charcoal\App\Console\Style\CharcoalStyle;
 use Charcoal\App\Module\ConsoleModuleInterface;
 use Charcoal\App\Script\AbstractScript;
 use Composer\InstalledVersions;
@@ -18,6 +19,8 @@ use RuntimeException;
 use Slim\Http\Environment as SlimEnvironment;
 use Symfony\Component\Console\Application as BaseApplication;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
@@ -276,6 +279,20 @@ class Application extends BaseApplication
         $commands = array_merge(parent::getDefaultCommands(), $this->resolveCommands());
 
         return array_merge($commands, $this->resolveScriptCommands($commands));
+    }
+
+    /**
+     * Add the Charcoal tags (`<flame>`, `<muted>`) to the output.
+     *
+     * @param  InputInterface  $input  The console input.
+     * @param  OutputInterface $output The console output.
+     * @return void
+     */
+    protected function configureIO(InputInterface $input, OutputInterface $output): void
+    {
+        parent::configureIO($input, $output);
+
+        CharcoalStyle::registerStyles($output);
     }
 
     /**

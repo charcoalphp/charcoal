@@ -1,5 +1,9 @@
 {
     "admin": {
+        "install_types": {
+            "charcoal/attachment/object/attachment": true,
+            "charcoal/attachment/object/join": true
+        },
         "routes": {
             "actions": {
                 "join": {

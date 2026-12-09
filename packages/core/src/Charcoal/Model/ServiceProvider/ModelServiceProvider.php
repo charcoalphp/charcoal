@@ -18,6 +18,7 @@ use Charcoal\Model\Collection;
 use Charcoal\Model\ModelInterface;
 use Charcoal\Model\Service\MetadataConfig;
 use Charcoal\Model\Service\MetadataLoader;
+use Charcoal\Model\Service\ModelFinder;
 use Charcoal\Model\Service\ModelBuilder;
 use Charcoal\Model\Service\ModelLoaderBuilder;
 use Charcoal\Source\SourceInterface;
@@ -201,9 +202,10 @@ class ModelServiceProvider implements ServiceProviderInterface
                     ],
                     'base_class' => SourceInterface::class,
                     'arguments'  => [[
-                        'logger' => $container['logger'],
-                        'cache'  => $container['cache'],
-                        'pdo'    => $container['database']
+                        'logger'          => $container['logger'],
+                        'cache'           => $container['cache'],
+                        'pdo'             => $container['database'],
+                        'metadata_loader' => $container['metadata/loader'],
                     ]]
                 ]);
             };
@@ -296,6 +298,25 @@ class ModelServiceProvider implements ServiceProviderInterface
                     'logger'    => $container['logger'],
                     'cache'     => $container['metadata/cache'],
                     'paths'     => $container['config']->resolveValues($metaConfig['paths']),
+                    'base_path' => $appConfig['base_path'],
+                ]);
+            };
+        }
+
+        if (!isset($container['model/finder'])) {
+            /**
+             * Finds the project's models from the metadata files.
+             *
+             * @param  Container $container A Pimple DI container.
+             * @return ModelFinder
+             */
+            $container['model/finder'] = function (Container $container) {
+                $appConfig  = $container['config'];
+                $metaConfig = $container['metadata/config'];
+
+                return new ModelFinder([
+                    'factory'   => $container['model/factory'],
+                    'paths'     => $appConfig->resolveValues($metaConfig['paths']),
                     'base_path' => $appConfig['base_path'],
                 ]);
             };

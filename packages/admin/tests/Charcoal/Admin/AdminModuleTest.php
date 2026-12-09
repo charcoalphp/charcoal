@@ -3,6 +3,10 @@
 namespace Charcoal\Tests\Admin;
 
 use Charcoal\Admin\AdminModule;
+use Charcoal\Admin\Console\Command\DbInstallCommand;
+use Charcoal\Admin\Console\Command\DbSyncCommand;
+use Charcoal\Admin\Console\Command\MakeModelCommand;
+use Charcoal\Admin\Console\Command\ModelListCommand;
 use Charcoal\App\AppConfig;
 use Charcoal\Tests\AbstractTestCase;
 use Pimple\Container;
@@ -26,6 +30,9 @@ class AdminModuleTest extends AbstractTestCase
             return [ 'app/script' => [ 'ident' => 'app/script' ] ];
         };
         $container['console/script-setups'] = function () {
+            return [];
+        };
+        $container['console/commands'] = function () {
             return [];
         };
 
@@ -99,5 +106,50 @@ class AdminModuleTest extends AbstractTestCase
 
         // The admin services are only registered when the setup runs.
         $this->assertFalse(isset($container['admin/config']));
+    }
+
+    /**
+     * @covers ::registerConsole
+     * @return void
+     */
+    public function testRegisterConsoleAddsCommands()
+    {
+        $container = $this->createContainer();
+        AdminModule::registerConsole($container);
+
+        $this->assertSame([
+            DbInstallCommand::class,
+            DbSyncCommand::class,
+            MakeModelCommand::class,
+            ModelListCommand::class,
+        ], $container['console/commands']);
+    }
+
+    /**
+     * @covers ::registerConsole
+     * @return void
+     */
+    public function testRegisterConsoleAddsInstallTypes()
+    {
+        $container = $this->createContainer([
+            'admin' => [
+                'install_types' => [
+                    'charcoal/object/object-revision' => false,
+                    'project/object/thing'            => true,
+                ],
+            ],
+            // Relative to the base path (packages/admin).
+            'admin_config' => [ '../attachment/config/admin.json' ],
+        ]);
+        AdminModule::registerConsole($container);
+
+        $types = $container['admin/install-types'];
+
+        $this->assertContains('charcoal/admin/user', $types);
+        $this->assertContains('charcoal/object/object-route', $types);
+        $this->assertContains('charcoal/attachment/object/attachment', $types);
+        $this->assertContains('charcoal/attachment/object/join', $types);
+        $this->assertContains('project/object/thing', $types);
+        $this->assertNotContains('charcoal/object/object-revision', $types);
     }
 }

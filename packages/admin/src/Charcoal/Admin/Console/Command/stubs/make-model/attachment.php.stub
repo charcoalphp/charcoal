@@ -1,0 +1,12 @@
+<?php
+
+namespace {NAMESPACE};
+
+use Charcoal\Attachment\Object\Attachment;
+
+/**
+ * Class {CLASS}
+ */
+class {CLASS} extends Attachment
+{
+}

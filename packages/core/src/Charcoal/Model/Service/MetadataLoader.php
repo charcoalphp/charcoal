@@ -198,6 +198,26 @@ final class MetadataLoader implements LoggerAwareInterface
     }
 
     /**
+     * Load the metadata files of one identifier only, without
+     * the metadata of its parent classes and interfaces.
+     *
+     * For example, the properties a model defines itself.
+     *
+     * @param  string $ident The metadata identifier, or a class name.
+     * @return array Empty if the identifier has no metadata file.
+     */
+    public function loadOwnMetadata(string $ident): array
+    {
+        if (strpos($ident, '\\') !== false) {
+            $ident = $this->metaKeyFromClassName($ident);
+        }
+
+        $data = $this->loadMetadataFromSource($ident);
+
+        return is_array($data) ? $data : [];
+    }
+
+    /**
      * Fetch the metadata for the given identifiers.
      *
      * @param  array $idents One or more metadata identifiers to load.

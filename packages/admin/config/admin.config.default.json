@@ -5,6 +5,19 @@
         "cache": "memory"
     },
 
+    "install_types": {
+        "charcoal/admin/user": true,
+        "charcoal/admin/user/acl-role": true,
+        "charcoal/admin/user/auth-token": true,
+        "charcoal/admin/user/lost-password-token": true,
+        "charcoal/admin/user/permission": true,
+        "charcoal/admin/user/permission-category": true,
+        "charcoal/admin/object/notification": true,
+        "charcoal/object/object-route": true,
+        "charcoal/object/object-revision": true,
+        "charcoal/object/object-schedule": true
+    },
+
     "routes": {
         "templates": {
             "home": {

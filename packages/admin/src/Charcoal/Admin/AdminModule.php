@@ -15,6 +15,10 @@ use Charcoal\App\Handler\HandlerInterface;
 use Charcoal\App\Module\AbstractModule;
 use Charcoal\App\Module\ConsoleModuleInterface;
 // From 'charcoal-admin'
+use Charcoal\Admin\Console\Command\DbInstallCommand;
+use Charcoal\Admin\Console\Command\DbSyncCommand;
+use Charcoal\Admin\Console\Command\MakeModelCommand;
+use Charcoal\Admin\Console\Command\ModelListCommand;
 use Charcoal\Admin\ServiceProvider\AdminServiceProvider;
 
 /**
@@ -80,7 +84,9 @@ class AdminModule extends AbstractModule implements
     }
 
     /**
-     * Add the admin scripts (`admin.routes.scripts`) to the console.
+     * Add the admin scripts (`admin.routes.scripts`) and commands (`db:sync`,
+     * `db:install`, `make:model`, `model:list`) to the console, and the `admin/install-types`
+     * service (the admin config's `install_types`, read by `db:install`).
      *
      * The console does not set up this module, so the admin config is read
      * without registering {@see AdminServiceProvider}. The services are only
@@ -98,11 +104,16 @@ class AdminModule extends AbstractModule implements
             return $setups;
         });
 
+        $container->extend('console/commands', function (array $commands) {
+            $commands[] = DbInstallCommand::class;
+            $commands[] = DbSyncCommand::class;
+            $commands[] = MakeModelCommand::class;
+            $commands[] = ModelListCommand::class;
+            return $commands;
+        });
 
         $container->extend('console/scripts', function (array $scripts, Container $container) {
-            $adminConfig = isset($container['admin/config'])
-                ? $container['admin/config']
-                : static::createConsoleAdminConfig($container);
+            $adminConfig = static::getConsoleAdminConfig($container);
 
             $routes = ScriptProxyCommand::routesFromConfig(
                 ($adminConfig['routes']['scripts'] ?? []),
@@ -111,6 +122,43 @@ class AdminModule extends AbstractModule implements
 
             return array_merge($scripts, $routes);
         });
+
+        if (!isset($container['admin/install-types'])) {
+            /**
+             * The object types whose tables `db:install` creates, from the admin config's
+             * `install_types`: a list of types, or a map of type => bool (`false` skips one).
+             *
+             * @return string[]
+             */
+            $container['admin/install-types'] = function (Container $container) {
+                $adminConfig = static::getConsoleAdminConfig($container);
+
+                $types = [];
+                foreach ((array)($adminConfig['install_types'] ?? []) as $key => $value) {
+                    if (is_int($key)) {
+                        $types[(string)$value] = true;
+                    } else {
+                        $types[$key] = (bool)$value;
+                    }
+                }
+
+                return array_keys(array_filter($types));
+            };
+        }
+    }
+
+    /**
+     * Get the admin config: the `admin/config` service if it is defined,
+     * otherwise {@see self::createConsoleAdminConfig()}.
+     *
+     * @param  Container $container The application container.
+     * @return Config
+     */
+    protected static function getConsoleAdminConfig(Container $container): Config
+    {
+        return isset($container['admin/config'])
+            ? $container['admin/config']
+            : static::createConsoleAdminConfig($container);
     }
 
     /**

@@ -4,12 +4,14 @@ namespace Charcoal\App\Console\Command;
 
 use Charcoal\App\AppConfig;
 use Charcoal\App\Console\Application;
+use Charcoal\App\Console\Style\CharcoalStyle;
 use Charcoal\Factory\FactoryInterface;
 use PDO;
 use Pimple\Container;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -28,6 +30,16 @@ abstract class AbstractCommand extends Command
      * @var Container|null
      */
     private $container;
+
+    /**
+     * @var CharcoalStyle|null
+     */
+    private $io;
+
+    /**
+     * @var OutputInterface|null
+     */
+    private $ioOutput;
 
     /**
      * Start time, in seconds, from {@see self::startTimer()}.
@@ -121,6 +133,23 @@ abstract class AbstractCommand extends Command
     protected function getPublicPath(string $path = ''): string
     {
         return $this->joinPath((string)$this->getAppConfig()['public_path'], $path);
+    }
+
+    /**
+     * Get the Charcoal console style for this input and output.
+     *
+     * @param  InputInterface  $input  The console input.
+     * @param  OutputInterface $output The console output.
+     * @return CharcoalStyle
+     */
+    protected function io(InputInterface $input, OutputInterface $output): CharcoalStyle
+    {
+        if ($this->io === null || $this->ioOutput !== $output) {
+            $this->io       = new CharcoalStyle($input, $output);
+            $this->ioOutput = $output;
+        }
+
+        return $this->io;
     }
 
     /**
