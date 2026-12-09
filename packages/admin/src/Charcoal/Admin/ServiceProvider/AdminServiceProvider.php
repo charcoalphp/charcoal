@@ -385,7 +385,13 @@ class AdminServiceProvider implements ServiceProviderInterface
          * @return Guard
          */
         $container['admin/csrf/guard'] = function (Container $container) {
-            return new Guard();
+            $guard = new Guard();
+
+            // The auth forms post via AJAX and stay on the page after a failure;
+            // a single-use token would leave them holding a spent one.
+            $guard->setPersistentTokenMode(true);
+
+            return $guard;
         };
 
         /**
