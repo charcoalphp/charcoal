@@ -16,6 +16,7 @@ use Charcoal\App\Handler\HandlerInterface;
 use Charcoal\App\Module\AbstractModule;
 use Charcoal\App\Module\ConsoleModuleInterface;
 // From 'charcoal-admin'
+use Charcoal\Admin\Console\Command\CacheClearCommand;
 use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
@@ -106,6 +107,7 @@ class AdminModule extends AbstractModule implements
         });
 
         $container->extend('console/commands', function (array $commands) {
+            $commands[] = CacheClearCommand::class;
             $commands[] = DbInstallCommand::class;
             $commands[] = DbSyncCommand::class;
             $commands[] = MakeModelCommand::class;

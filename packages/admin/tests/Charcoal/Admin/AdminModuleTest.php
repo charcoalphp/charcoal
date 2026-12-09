@@ -3,6 +3,7 @@
 namespace Charcoal\Tests\Admin;
 
 use Charcoal\Admin\AdminModule;
+use Charcoal\Admin\Console\Command\CacheClearCommand;
 use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
@@ -145,6 +146,7 @@ class AdminModuleTest extends AbstractTestCase
         AdminModule::registerConsole($container);
 
         $this->assertSame([
+            CacheClearCommand::class,
             DbInstallCommand::class,
             DbSyncCommand::class,
             MakeModelCommand::class,
