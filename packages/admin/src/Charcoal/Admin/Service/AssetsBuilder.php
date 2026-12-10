@@ -2,20 +2,19 @@
 
 namespace Charcoal\Admin\Service;
 
-// from kriswallsmith/assetic
-use Assetic\Asset\AssetCollection;
-use Assetic\Asset\AssetInterface;
-use Assetic\Asset\AssetReference;
-use Assetic\Asset\FileAsset;
-use Assetic\Asset\GlobAsset;
-use Assetic\AssetManager;
 // from charcoal-admin
+use Charcoal\Admin\Asset\AssetCollection;
+use Charcoal\Admin\Asset\AssetInterface;
+use Charcoal\Admin\Asset\AssetManager;
+use Charcoal\Admin\Asset\AssetReference;
+use Charcoal\Admin\Asset\FileAsset;
+use Charcoal\Admin\Asset\GlobAsset;
 use Charcoal\Admin\AssetsConfig;
 
 /**
  * Assets Builder
  *
- * Build custom assets builder using {@link https://github.com/kriswallsmith/assetic}
+ * Build custom assets builder from the {@see AssetsConfig} collections
  */
 final class AssetsBuilder
 {

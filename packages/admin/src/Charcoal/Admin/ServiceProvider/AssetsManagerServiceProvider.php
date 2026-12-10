@@ -7,7 +7,7 @@ use Charcoal\Admin\Mustache\AssetsHelpers;
 use Charcoal\Admin\Service\AssetsBuilder;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
-use Assetic\AssetManager;
+use Charcoal\Admin\Asset\AssetManager;
 
 /**
  * Class AssetsManagerServiceProvider

@@ -31,7 +31,6 @@
         "php": "^7.4 || ^8.0",
         "barryvdh/elfinder-flysystem-driver": "^0.3",
         "guzzlehttp/guzzle": "^6.0 || ^7.0",
-        "kriswallsmith/assetic": "^1.4",
         "laminas/laminas-permissions-acl": "^2.8",
         "charcoal/app": "^5.4.5",
         "charcoal/cache": "^5.4.5",

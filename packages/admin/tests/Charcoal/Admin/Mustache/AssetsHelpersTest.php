@@ -2,9 +2,9 @@
 
 namespace Charcoal\Tests\Admin\Mustache;
 
-use Assetic\Asset\AssetCollection;
-use Assetic\Asset\StringAsset;
-use Assetic\AssetManager;
+use Charcoal\Admin\Asset\AssetCollection;
+use Charcoal\Admin\Asset\StringAsset;
+use Charcoal\Admin\Asset\AssetManager;
 use Charcoal\Admin\Mustache\AssetsHelpers;
 use Charcoal\Tests\AbstractTestCase;
 use Mustache\Engine as MustacheEngine;

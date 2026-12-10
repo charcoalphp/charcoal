@@ -2,11 +2,11 @@
 
 namespace Charcoal\Admin\Mustache;
 
+// From charcoal-admin
+use Charcoal\Admin\Asset\AssetCollection;
+use Charcoal\Admin\Asset\AssetManager;
+use Charcoal\Admin\Asset\StringAsset;
 // From Mustache
-use Assetic\Asset\AssetCollection;
-use Assetic\Asset\AssetReference;
-use Assetic\Asset\StringAsset;
-use Assetic\AssetManager;
 use Mustache\LambdaHelper;
 // From charcoal-view
 use Charcoal\View\Mustache\HelpersInterface;
@@ -17,7 +17,7 @@ use Charcoal\View\Mustache\HelpersInterface;
 class AssetsHelpers implements HelpersInterface
 {
     /**
-     * @var AssetManager|mixed $assets The assetic assets manager.
+     * @var AssetManager|mixed $assets The assets manager.
      */
     private $assets;
 
@@ -204,7 +204,7 @@ class AssetsHelpers implements HelpersInterface
      */
     protected function __enqueue($collection)
     {
-        foreach ($this->assets->get($this->ident) as $asset) {
+        foreach ($this->assets->get($this->ident)->leaves() as $asset) {
             $this->assets->get($collection)->add($asset);
         }
     }
