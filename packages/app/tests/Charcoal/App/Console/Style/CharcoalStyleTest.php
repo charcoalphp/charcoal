@@ -3,6 +3,7 @@
 namespace Charcoal\Tests\App\Console\Style;
 
 use Charcoal\App\Console\Helper\Loader;
+use Charcoal\App\Console\Helper\Progress;
 use Charcoal\App\Console\Style\CharcoalStyle;
 use Charcoal\Tests\AbstractTestCase;
 use RuntimeException;
@@ -88,6 +89,24 @@ class CharcoalStyleTest extends AbstractTestCase
             $this->assertSame('Failed', $e->getMessage());
         }
 
+        $this->assertStringEndsWith("\r\033[2K", $output->fetch());
+    }
+
+    /**
+     * @return void
+     */
+    public function testProgressReturnsTheResultAndClears(): void
+    {
+        $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, true);
+        $io     = new CharcoalStyle(new ArrayInput([]), $output);
+
+        $result = $io->progress('Working', 2, function (Progress $progress): int {
+            $progress->advance(2);
+
+            return $progress->getCurrent();
+        });
+
+        $this->assertSame(2, $result);
         $this->assertStringEndsWith("\r\033[2K", $output->fetch());
     }
 }

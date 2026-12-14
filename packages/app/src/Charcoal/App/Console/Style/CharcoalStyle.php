@@ -3,6 +3,7 @@
 namespace Charcoal\App\Console\Style;
 
 use Charcoal\App\Console\Helper\Loader;
+use Charcoal\App\Console\Helper\Progress;
 use Symfony\Component\Console\Formatter\OutputFormatterInterface;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Symfony\Component\Console\Helper\Helper;
@@ -128,6 +129,30 @@ class CharcoalStyle extends SymfonyStyle
             return $task($loader);
         } finally {
             $loader->stop();
+        }
+    }
+
+    /**
+     * Run steps with a known count, with a progress bar shown while they run.
+     *
+     * The task gets the {@see Progress} bar and should call `$progress->advance()`
+     * after each step, and `$progress->clear()` before writing other output.
+     * The bar is cleared when the task ends, even on error.
+     *
+     * @param  string   $message What is being done, for example "Syncing tables".
+     * @param  integer  $max     The number of steps.
+     * @param  callable $task    The task, called with the progress bar.
+     * @return mixed The task's result.
+     */
+    public function progress(string $message, int $max, callable $task)
+    {
+        $progress = new Progress($this->output, $message, $max, self::supportsUnicode());
+        $progress->start();
+
+        try {
+            return $task($progress);
+        } finally {
+            $progress->stop();
         }
     }
 

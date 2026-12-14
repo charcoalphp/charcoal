@@ -4,6 +4,7 @@ namespace Charcoal\Admin\Console\Command;
 
 use Charcoal\App\Console\Command\AbstractCommand;
 use Charcoal\App\Console\Helper\Loader;
+use Charcoal\App\Console\Helper\Progress;
 use Charcoal\Model\ModelInterface;
 use Charcoal\Model\Service\ModelFinder;
 use Charcoal\Source\DatabaseSource;
@@ -155,23 +156,32 @@ EOF
             $tables[$source->table()][$type] = $source;
         }
 
-        foreach ($tables as $table => $sources) {
-            $this->startTimer();
-            $options['create'] = false;
-            foreach (array_keys($sources) as $type) {
-                if ($this->canCreateTable($input, $type)) {
-                    $options['create'] = true;
-                    break;
-                }
-            }
+        $sync = function (Progress $progress) use ($input, $output, $tables, $options): void {
+            foreach ($tables as $table => $sources) {
+                $progress->setDetail((string)$table);
+                // The table's own output starts on a clean line.
+                $progress->clear();
 
-            try {
-                $this->syncTable($table, $sources, $output, $options);
-            } catch (Throwable $e) {
-                $this->counts['failed']++;
-                $this->writeError($output, sprintf('Failed to sync table %s: %s', $table, $e->getMessage()));
+                $this->startTimer();
+                $options['create'] = false;
+                foreach (array_keys($sources) as $type) {
+                    if ($this->canCreateTable($input, $type)) {
+                        $options['create'] = true;
+                        break;
+                    }
+                }
+
+                try {
+                    $this->syncTable($table, $sources, $output, $options);
+                } catch (Throwable $e) {
+                    $this->counts['failed']++;
+                    $this->writeError($output, sprintf('Failed to sync table %s: %s', $table, $e->getMessage()));
+                }
+
+                $progress->advance();
             }
-        }
+        };
+        $this->io($input, $output)->progress('Syncing tables', count($tables), $sync);
 
         $output->writeln('');
         $output->writeln($this->summary($options['dry_run']));
