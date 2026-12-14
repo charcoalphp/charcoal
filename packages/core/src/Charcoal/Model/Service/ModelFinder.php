@@ -25,7 +25,13 @@ use Throwable;
 class ModelFinder
 {
     /**
-     * @var FactoryInterface
+     * The model factory, or a callable that returns it.
+     *
+     * The factory is only needed to create models. Listing types reads the metadata
+     * files only, so it works when the factory's services (database…) are not available,
+     * for example for shell completion outside the project's container.
+     *
+     * @var FactoryInterface|callable
      */
     private $factory;
 
@@ -56,7 +62,8 @@ class ModelFinder
     private $models;
 
     /**
-     * @param array{factory: FactoryInterface, paths: string[], base_path?: string} $data Dependencies.
+     * @param array{factory: FactoryInterface|callable(): FactoryInterface, paths: string[], base_path?: string} $data
+     *     Dependencies. The factory can be given as a callable, called when a model is first needed.
      *     Relative paths are resolved from `base_path`, as the metadata loader does.
      */
     public function __construct(array $data)
@@ -316,23 +323,37 @@ class ModelFinder
         try {
             // Check the class first: the factory creates the object before it checks
             // the base class, and other classes (properties…) fail in their constructor.
-            if (method_exists($this->factory, 'isResolvable')) {
-                if (!$this->factory->isResolvable($type)) {
+            $factory = $this->getFactory();
+
+            if (method_exists($factory, 'isResolvable')) {
+                if (!$factory->isResolvable($type)) {
                     return null;
                 }
 
-                $class = $this->factory->resolve($type);
+                $class = $factory->resolve($type);
                 if (!is_subclass_of($class, ModelInterface::class) || (new ReflectionClass($class))->isAbstract()) {
                     return null;
                 }
             }
 
-            $model = $this->factory->create($type);
+            $model = $factory->create($type);
         } catch (Throwable $e) {
             return null;
         }
 
         return ($model instanceof ModelInterface) ? $model : null;
+    }
+
+    /**
+     * @return FactoryInterface
+     */
+    private function getFactory(): FactoryInterface
+    {
+        if (!$this->factory instanceof FactoryInterface) {
+            $this->factory = ($this->factory)();
+        }
+
+        return $this->factory;
     }
 
     /**

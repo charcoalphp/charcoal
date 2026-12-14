@@ -90,6 +90,32 @@ class ModelFinderTest extends AbstractTestCase
     }
 
     /**
+     * Listing types must not need the factory's services (shell completion runs
+     * outside the project's container, where the database cannot be reached).
+     *
+     * @return void
+     */
+    public function testFactoryIsOnlyResolvedToCreateModels()
+    {
+        $calls  = 0;
+        $finder = new ModelFinder([
+            'factory'   => function () use (&$calls) {
+                $calls++;
+                return $this->getContainer()['model/factory'];
+            },
+            'base_path' => $this->basePath,
+            'paths'     => [ 'metadata/', 'vendor/pkg/metadata' ],
+        ]);
+
+        $this->assertContains('charcoal/model/model', $finder->metadataTypes());
+        $this->assertSame(0, $calls);
+
+        $this->assertInstanceOf(Model::class, $finder->createModel('charcoal/model/model'));
+        $this->assertInstanceOf(GenericModel::class, $finder->createModel('charcoal/tests/mock/generic-model'));
+        $this->assertSame(1, $calls);
+    }
+
+    /**
      * @return void
      */
     public function testMetadataTypes()

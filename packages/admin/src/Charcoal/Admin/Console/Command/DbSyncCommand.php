@@ -104,7 +104,19 @@ EOF
     {
         if ($input->mustSuggestArgumentValuesFor('types')) {
             try {
-                $suggestions->suggestValues(array_keys($this->getModelFinder()->databaseModels()));
+                $finder = $this->getModelFinder();
+                $types  = array_keys($finder->databaseModels());
+
+                // Models cannot be created without their services (for example, the
+                // database is only reachable inside the project's container), so
+                // suggest every metadata type instead.
+                if (!$types) {
+                    $types = array_values(array_filter($finder->metadataTypes(), function ($type) {
+                        return (strpos($type, 'admin/') !== 0);
+                    }));
+                }
+
+                $suggestions->suggestValues($types);
             } catch (Throwable $e) {
                 // No suggestions if the project cannot be loaded.
             }

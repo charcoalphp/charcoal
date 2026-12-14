@@ -315,7 +315,10 @@ class ModelServiceProvider implements ServiceProviderInterface
                 $metaConfig = $container['metadata/config'];
 
                 return new ModelFinder([
-                    'factory'   => $container['model/factory'],
+                    // Lazy: listing types must not need the database (shell completion).
+                    'factory'   => function () use ($container) {
+                        return $container['model/factory'];
+                    },
                     'paths'     => $appConfig->resolveValues($metaConfig['paths']),
                     'base_path' => $appConfig['base_path'],
                 ]);
