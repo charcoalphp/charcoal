@@ -20,6 +20,7 @@ use Charcoal\Admin\Console\Command\CacheClearCommand;
 use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
+use Charcoal\Admin\Console\Command\ModelDescribeCommand;
 use Charcoal\Admin\Console\Command\ModelListCommand;
 use Charcoal\Admin\Console\Command\UserListCommand;
 use Charcoal\Admin\Console\Command\UserRoleListCommand;
@@ -113,6 +114,7 @@ class AdminModule extends AbstractModule implements
             $commands[] = DbInstallCommand::class;
             $commands[] = DbSyncCommand::class;
             $commands[] = MakeModelCommand::class;
+            $commands[] = ModelDescribeCommand::class;
             $commands[] = ModelListCommand::class;
             $commands[] = UserListCommand::class;
             $commands[] = UserRoleListCommand::class;
