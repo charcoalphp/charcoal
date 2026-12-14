@@ -136,6 +136,24 @@ class ModelFinderTest extends AbstractTestCase
     }
 
     /**
+     * The project's own models, and the package models whose table exists.
+     *
+     * @return void
+     */
+    public function testProjectModels()
+    {
+        $this->assertSame([ 'charcoal/model/model' ], array_keys($this->createFinder()->projectModels()));
+
+        $finder = $this->createFinder();
+        $finder->databaseSource($finder->createModel('charcoal/tests/mock/generic-model'))->createTable();
+
+        $this->assertSame(
+            [ 'charcoal/model/model', 'charcoal/tests/mock/generic-model' ],
+            array_keys($this->createFinder()->projectModels())
+        );
+    }
+
+    /**
      * @return void
      */
     public function testIsProjectType()

@@ -282,4 +282,30 @@ class DbSyncCommandTest extends AbstractTestCase
         $tester = $this->runCommand(new ModelListCommand(), [ 'filter' => 'nothing' ]);
         $this->assertStringContainsString('No models found.', $tester->getDisplay());
     }
+
+    /**
+     * A package model is only listed with --all, or once its table exists.
+     *
+     * @return void
+     */
+    public function testModelListHidesUnusedPackageModels()
+    {
+        $this->addMetadata('vendor/pkg/metadata');
+
+        $tester = $this->runCommand(new ModelListCommand());
+        $this->assertStringNotContainsString(self::TYPE, $tester->getDisplay());
+        $this->assertStringContainsString(
+            '1 package model not used by the project is not shown (use --all).',
+            $tester->getDisplay()
+        );
+
+        $tester = $this->runCommand(new ModelListCommand(), [ '--all' => true ]);
+        $this->assertStringContainsString(self::TYPE, $tester->getDisplay());
+        $this->assertStringNotContainsString('not shown', $tester->getDisplay());
+
+        $this->runCommand(new DbSyncCommand(), [ 'types' => [ self::TYPE ] ]);
+        $tester = $this->runCommand(new ModelListCommand());
+        $this->assertMatchesRegularExpression('/' . self::TABLE . '\s*\|\s*exists/', $tester->getDisplay());
+        $this->assertStringNotContainsString('not shown', $tester->getDisplay());
+    }
 }

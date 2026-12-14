@@ -181,6 +181,120 @@ class ModelFinder
     }
 
     /**
+     * Get the models the project uses, keyed by object type: its own models (with a metadata
+     * file outside `vendor/`), the package models whose table exists in the database (unless
+     * another model uses the same table), and the models named in the `obj_type` of those
+     * (followed down the chain).
+     *
+     * Without a base path, every model is a project model.
+     *
+     * @param  callable|null $progress Optional, see {@see self::models()}. Also called once per
+     *     package model whose table is checked.
+     * @return array<string, ModelInterface> Sorted by type.
+     */
+    public function projectModels(?callable $progress = null): array
+    {
+        $models = $this->models($progress);
+
+        // A table shared by several models (for example all attachments) does not say which one is used.
+        $tables = [];
+        foreach ($models as $type => $model) {
+            $source = $this->databaseSource($model);
+            if ($source !== null) {
+                $tables[$type] = $source->table();
+            }
+        }
+        $tableCounts = array_count_values($tables);
+
+        $queue    = [];
+        $database = true;
+        foreach ($models as $type => $model) {
+            if ($this->isProjectType($type)) {
+                $queue[] = $type;
+                continue;
+            }
+
+            if (!$database || !isset($tables[$type]) || $tableCounts[$tables[$type]] > 1) {
+                continue;
+            }
+
+            $source = $this->databaseSource($model);
+            if ($source === null) {
+                continue;
+            }
+
+            if ($progress !== null) {
+                $progress($type);
+            }
+
+            try {
+                if ($source->tableExists()) {
+                    $queue[] = $type;
+                }
+            } catch (Throwable $e) {
+                // The database cannot be reached: skip the other tables.
+                $database = false;
+            }
+        }
+
+        $used = [];
+        while ($queue) {
+            $type = array_shift($queue);
+            if (isset($used[$type])) {
+                continue;
+            }
+
+            $used[$type] = $models[$type];
+            foreach ($this->referencedTypes($models[$type]) as $ref) {
+                if (isset($models[$ref])) {
+                    $queue[] = $ref;
+                }
+            }
+        }
+
+        ksort($used);
+
+        return $used;
+    }
+
+    /**
+     * Get the object types a model's properties name in their `obj_type`.
+     *
+     * The type is read from the property object, since a model can replace the
+     * value of its metadata (for example with its own type, for its parent).
+     *
+     * @param  ModelInterface $model The model.
+     * @return string[] Without duplicates.
+     */
+    public function referencedTypes(ModelInterface $model): array
+    {
+        $types = [];
+        try {
+            $properties = $model->metadata()->properties();
+        } catch (Throwable $e) {
+            return [];
+        }
+
+        foreach ($properties as $ident => $metadata) {
+            $objType = (is_array($metadata) ? ($metadata['obj_type'] ?? null) : null);
+            try {
+                $property = $model->property((string)$ident);
+                if (method_exists($property, 'getObjType')) {
+                    $objType = $property->getObjType();
+                }
+            } catch (Throwable $e) {
+                // Use the metadata value.
+            }
+
+            if (is_string($objType) && $objType !== '') {
+                $types[$objType] = true;
+            }
+        }
+
+        return array_keys($types);
+    }
+
+    /**
      * Get the models stored in a database table, keyed by object type.
      *
      * @param  callable|null $progress Optional, see {@see self::models()}.
