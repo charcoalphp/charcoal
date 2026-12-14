@@ -307,6 +307,9 @@ EOF
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // The questions of `interact()` are answered: the closing line's time starts here.
+        $this->restartClosingTimer();
+
         $name         = (string)$input->getArgument('name');
         $isAttachment = (bool)$input->getOption('attachment');
         $isRoutable   = (bool)$input->getOption('routable');
@@ -439,6 +442,7 @@ EOF
         if (!$sync && $canSync && $input->isInteractive()) {
             $io   = new SymfonyStyle($input, $output);
             $sync = $io->confirm(sprintf('Create its table now (db:sync %s)?', $type), true);
+            $this->restartClosingTimer();
         }
 
         if (!$sync || !$canSync) {
@@ -731,5 +735,13 @@ EOF
         $base = $this->getBasePath() . '/';
 
         return (strpos($path, $base) === 0) ? substr($path, strlen($base)) : $path;
+    }
+
+    /**
+     * @return boolean
+     */
+    protected function showsClosingLine(): bool
+    {
+        return true;
     }
 }

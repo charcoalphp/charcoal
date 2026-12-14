@@ -351,4 +351,12 @@ Clearing the pool from the CLI only affects the website when its driver is
 shared (file, database, Memcache, Redis). The memory and APCu drivers are not.
 EOF;
     }
+
+    /**
+     * @return boolean
+     */
+    protected function showsClosingLine(): bool
+    {
+        return true;
+    }
 }

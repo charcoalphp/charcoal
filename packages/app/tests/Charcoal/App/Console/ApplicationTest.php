@@ -6,6 +6,7 @@ use Charcoal\App\AppConfig;
 use Charcoal\App\Console\Application;
 use Charcoal\Tests\AbstractTestCase;
 use Charcoal\Tests\App\Console\Fixture\BarCommand;
+use Charcoal\Tests\App\Console\Fixture\ClosingLineCommand;
 use Charcoal\Tests\App\Console\Fixture\FooCommand;
 use Charcoal\Tests\App\Console\Fixture\HelperCommand;
 use Charcoal\Tests\App\Console\Fixture\OptionsScript;
@@ -586,6 +587,39 @@ class ApplicationTest extends AbstractTestCase
         $this->assertNotContains('_complete', $application->findAlternatives('_complet'));
     }
 
+    public function testClosingLine()
+    {
+        $application = $this->createApplication([
+            'console' => [ 'commands' => [ ClosingLineCommand::class, FooCommand::class ] ],
+        ]);
+        $strip = function (ApplicationTester $tester): string {
+            return preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay());
+        };
+
+        $tester = $this->runWithEnv($application, [ 'command' => 'fixture:closing' ], [ 'decorated' => true ], []);
+        $this->assertMatchesRegularExpression('/Working\n ✔ Done in \d+ ms\n$/', $strip($tester));
+
+        // The time spent before `restartClosingTimer()` is not counted.
+        $input  = [ 'command' => 'fixture:closing', '--wait' => true ];
+        $tester = $this->runWithEnv($application, $input, [ 'decorated' => true ], []);
+        $this->assertMatchesRegularExpression('/ ✔ Done in \d+ ms\n$/', $strip($tester));
+
+        // Once, when a command runs another one.
+        $input  = [ 'command' => 'fixture:closing', '--nested' => true ];
+        $tester = $this->runWithEnv($application, $input, [ 'decorated' => true ], []);
+        $this->assertSame(1, substr_count($strip($tester), 'Done in'));
+
+        $cases = [
+            'not decorated'  => [ [], [ 'decorated' => false ] ],
+            'failure'        => [ [ '--fail' => true ], [ 'decorated' => true ] ],
+            'not opted in'   => [ [ 'command' => 'fixture:foo' ], [ 'decorated' => true ] ],
+        ];
+        foreach ($cases as $name => [ $input, $options ]) {
+            $input  = array_replace([ 'command' => 'fixture:closing' ], $input);
+            $tester = $this->runWithEnv($application, $input, $options, []);
+            $this->assertStringNotContainsString('Done in', $strip($tester), $name);
+        }
+    }
 
     public function testRoutesFromConfig()
     {

@@ -533,4 +533,12 @@ EOF
 
         return implode(', ', $parts) . '.';
     }
+
+    /**
+     * @return boolean
+     */
+    protected function showsClosingLine(): bool
+    {
+        return true;
+    }
 }

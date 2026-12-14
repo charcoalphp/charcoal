@@ -49,6 +49,21 @@ abstract class AbstractCommand extends Command
     private $startTime;
 
     /**
+     * How many commands are running, to write the closing line once
+     * when a command runs another one (see {@see self::run()}).
+     *
+     * @var integer
+     */
+    private static $runDepth = 0;
+
+    /**
+     * When the time shown on the closing line starts (see {@see self::restartClosingTimer()}).
+     *
+     * @var float|null
+     */
+    private $closingStart;
+
+    /**
      * @param  Container $container A service container.
      * @return self
      */
@@ -153,6 +168,65 @@ abstract class AbstractCommand extends Command
     }
 
     /**
+     * Run the command, then write the closing line ("✔ Done in 1.24 s") when it succeeds,
+     * if the command shows one (see {@see self::showsClosingLine()}).
+     *
+     * The line is only written in a terminal (see {@see Application::allowsDecoration()}),
+     * and only by the first command when a command runs another one.
+     *
+     * @param  InputInterface  $input  The console input.
+     * @param  OutputInterface $output The console output.
+     * @return integer The exit code.
+     */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        $this->closingStart = microtime(true);
+
+        self::$runDepth++;
+        try {
+            $exitCode = parent::run($input, $output);
+        } finally {
+            self::$runDepth--;
+        }
+
+        if (
+            $exitCode === self::SUCCESS &&
+            self::$runDepth === 0 &&
+            $this->showsClosingLine() &&
+            Application::allowsDecoration($output)
+        ) {
+            $this->io($input, $output)->done(self::formatSeconds(microtime(true) - $this->closingStart));
+        }
+
+        return $exitCode;
+    }
+
+    /**
+     * Start the closing line's time from now.
+     *
+     * Call it once the questions are answered, so the time covers the work only,
+     * not the time spent waiting for answers.
+     *
+     * @return void
+     */
+    protected function restartClosingTimer(): void
+    {
+        $this->closingStart = microtime(true);
+    }
+
+    /**
+     * Whether the command ends with the closing line (see {@see self::run()}).
+     *
+     * Meant for commands that change things (create tables, clear caches, write files).
+     *
+     * @return boolean
+     */
+    protected function showsClosingLine(): bool
+    {
+        return false;
+    }
+
+    /**
      * Write an error message, to STDERR when possible.
      *
      * @param  OutputInterface $output  The console output.
@@ -197,7 +271,15 @@ abstract class AbstractCommand extends Command
      */
     protected function formatElapsedTime(): string
     {
-        $seconds = $this->getElapsedTime();
+        return self::formatSeconds($this->getElapsedTime());
+    }
+
+    /**
+     * @param  float $seconds A duration.
+     * @return string For example "350 ms" or "2.41 s".
+     */
+    private static function formatSeconds(float $seconds): string
+    {
         if ($seconds < 1) {
             return sprintf('%d ms', (int)round($seconds * 1000));
         }
