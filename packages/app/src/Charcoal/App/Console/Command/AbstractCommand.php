@@ -202,6 +202,21 @@ abstract class AbstractCommand extends Command
     }
 
     /**
+     * Old names that still run this command, without being listed.
+     *
+     * Use them when a command replaces a script, to keep the script's route
+     * (for example `admin/user/reset-password`): a command that uses a
+     * script's route runs instead of the script (see {@see Application::resolveScriptCommands()}).
+     * Unlike aliases, old names are not shown by `list`.
+     *
+     * @return string[]
+     */
+    public function getOldNames(): array
+    {
+        return [];
+    }
+
+    /**
      * Start the closing line's time from now.
      *
      * Call it once the questions are answered, so the time covers the work only,

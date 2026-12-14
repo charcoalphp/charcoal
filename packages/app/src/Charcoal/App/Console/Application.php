@@ -5,6 +5,7 @@ namespace Charcoal\App\Console;
 use Charcoal\App\App;
 use Charcoal\App\AppConfig;
 use Charcoal\App\AppContainer;
+use Charcoal\App\Console\Command\AbstractCommand;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Charcoal\App\Console\Script\ClimateDefinitionMapper;
 use Charcoal\App\Console\Script\ScriptDefinition;
@@ -285,8 +286,41 @@ class Application extends BaseApplication
     protected function getDefaultCommands(): array
     {
         $commands = array_merge(parent::getDefaultCommands(), $this->resolveCommands());
+        $commands = array_merge($commands, $this->resolveOldNames($commands));
 
         return array_merge($commands, $this->resolveScriptCommands($commands));
+    }
+
+    /**
+     * Create a hidden copy of each command for each of its old names
+     * (see {@see AbstractCommand::getOldNames()}).
+     *
+     * @param  Command[] $commands The commands.
+     * @return Command[] The copies.
+     */
+    protected function resolveOldNames(array $commands): array
+    {
+        $copies = [];
+        foreach ($commands as $command) {
+            if (!$command instanceof AbstractCommand) {
+                continue;
+            }
+
+            foreach ($command->getOldNames() as $oldName) {
+                $copy = clone $command;
+                $copy->setName($oldName);
+                $copy->setAliases([]);
+                $copy->setHidden(true);
+                $copy->setHelp(sprintf(
+                    'Old name of <info>%s</info>.' . "\n\n" . '%s',
+                    $command->getName(),
+                    $command->getHelp()
+                ));
+                $copies[] = $copy;
+            }
+        }
+
+        return $copies;
     }
 
     /**

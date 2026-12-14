@@ -9,6 +9,7 @@ use Charcoal\Tests\App\Console\Fixture\BarCommand;
 use Charcoal\Tests\App\Console\Fixture\ClosingLineCommand;
 use Charcoal\Tests\App\Console\Fixture\FooCommand;
 use Charcoal\Tests\App\Console\Fixture\HelperCommand;
+use Charcoal\Tests\App\Console\Fixture\OldNamesCommand;
 use Charcoal\Tests\App\Console\Fixture\OptionsScript;
 use Charcoal\Tests\App\Console\Fixture\SetupModule;
 use Charcoal\App\Console\Command\ScriptProxyCommand;
@@ -619,6 +620,45 @@ class ApplicationTest extends AbstractTestCase
             $tester = $this->runWithEnv($application, $input, $options, []);
             $this->assertStringNotContainsString('Done in', $strip($tester), $name);
         }
+    }
+
+    public function testCommandsCanReplaceScriptsWithOldNames()
+    {
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => [
+                    'foo/bar' => [ 'ident' => 'app/script/foo', 'command' => 'nice:name' ],
+                ],
+            ],
+            'console' => [
+                'commands' => [ OldNamesCommand::class ],
+            ],
+        ]);
+
+        $this->assertInstanceOf(OldNamesCommand::class, $application->get('nice:name'));
+        $this->assertFalse($application->get('nice:name')->isHidden());
+
+        foreach ([ 'foo/bar', 'foo:bar' ] as $oldName) {
+            $command = $application->get($oldName);
+            $this->assertInstanceOf(OldNamesCommand::class, $command, $oldName);
+            $this->assertTrue($command->isHidden(), $oldName);
+            $this->assertStringContainsString('Old name of', $command->getHelp());
+        }
+
+        // The script is not registered at all.
+        foreach ($application->all() as $command) {
+            $this->assertNotInstanceOf(ScriptProxyCommand::class, $command);
+        }
+
+        $application->setAutoExit(false);
+        $tester = new ApplicationTester($application);
+
+        $tester->run([ 'command' => 'foo/bar' ]);
+        $this->assertSame('Ran foo/bar', trim($tester->getDisplay()));
+
+        $tester->run([ 'command' => 'list', '--raw' => true ]);
+        $this->assertStringContainsString('nice:name', $tester->getDisplay());
+        $this->assertStringNotContainsString('foo/bar', $tester->getDisplay());
     }
 
     public function testRoutesFromConfig()
