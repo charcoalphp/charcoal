@@ -461,6 +461,102 @@ class ApplicationTest extends AbstractTestCase
         $this->assertFalse(isset($application->getContainer()['fixture/setup']));
     }
 
+    /**
+     * Run the application with the given environment variables, then restore them.
+     *
+     * @param  Application $application The application.
+     * @param  array       $input       The input.
+     * @param  array       $options     The tester options.
+     * @param  array       $env         Environment variables (NULL unsets one).
+     * @return ApplicationTester
+     */
+    private function runWithEnv(Application $application, array $input, array $options, array $env): ApplicationTester
+    {
+        $env = array_replace([ 'LC_ALL' => 'C.UTF-8', 'CI' => null, 'NO_COLOR' => null ], $env);
+
+        $previous = [];
+        foreach ($env as $name => $value) {
+            $previous[$name] = getenv($name);
+            putenv(($value === null) ? $name : $name . '=' . $value);
+        }
+
+        try {
+            $application->setAutoExit(false);
+            $tester = new ApplicationTester($application);
+            $tester->run($input, $options);
+        } finally {
+            foreach ($previous as $name => $value) {
+                putenv(($value === false) ? $name : $name . '=' . $value);
+            }
+        }
+
+        return $tester;
+    }
+
+    public function testListShowsHeaderInTerminal()
+    {
+        $application = $this->createApplication([ 'project_name' => 'Demo' ]);
+        $tester = $this->runWithEnv($application, [ 'command' => 'list' ], [ 'decorated' => true ], []);
+
+        $display = preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay());
+        $this->assertStringContainsString('⣿⣿⣿', $display);
+        $this->assertStringContainsString('PHP ' . PHP_VERSION . ' · Demo', $display);
+        $this->assertStringContainsString('Fait à Montréal par Locomotive 🚂', $display);
+    }
+
+    public function testListWithoutHeader()
+    {
+        $cases = [
+            'not decorated' => [ [], [ 'decorated' => false ], [] ],
+            'quiet'         => [ [ '-q' => true ], [ 'decorated' => true ], [] ],
+            'CI'            => [ [], [ 'decorated' => true ], [ 'CI' => 'true' ] ],
+            'NO_COLOR'      => [ [], [ 'decorated' => true ], [ 'NO_COLOR' => '1' ] ],
+            'banner off'    => [ [], [ 'decorated' => true ], [], [ 'console' => [ 'banner' => false ] ] ],
+        ];
+
+        foreach ($cases as $name => $case) {
+            $application = $this->createApplication(($case[3] ?? []));
+            $tester = $this->runWithEnv($application, ([ 'command' => 'list' ] + $case[0]), $case[1], $case[2]);
+
+            $display = preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay());
+            $this->assertStringNotContainsString('Locomotive', $display, $name);
+            if ($name !== 'quiet') {
+                $this->assertStringStartsWith('Charcoal ' . $application->getVersion(), $display, $name);
+            }
+        }
+    }
+
+    public function testAboutShowsHeaderInTerminal()
+    {
+        $application = $this->createApplication([ 'project_name' => 'Demo' ]);
+
+        $tester = $this->runWithEnv($application, [ 'command' => 'about' ], [ 'decorated' => true ], []);
+        $this->assertStringContainsString('Fait à Montréal par Locomotive', $tester->getDisplay());
+
+        $tester = $this->runWithEnv($application, [ 'command' => 'about' ], [ 'decorated' => false ], []);
+        $this->assertStringNotContainsString('Locomotive', $tester->getDisplay());
+
+        $input  = [ 'command' => 'about', '--json' => true ];
+        $tester = $this->runWithEnv($application, $input, [ 'decorated' => true ], []);
+        $this->assertIsArray(json_decode($tester->getDisplay(), true));
+    }
+
+    public function testVersionLine()
+    {
+        $application = $this->createApplication();
+        $version = 'Charcoal ' . $application->getVersion();
+
+        $tester = $this->runWithEnv($application, [ '--version' => true ], [ 'decorated' => true ], []);
+        $this->assertSame($version . ' 🚂', trim(preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay())));
+
+        $tester = $this->runWithEnv($application, [ '--version' => true ], [ 'decorated' => false ], []);
+        $this->assertSame($version, trim($tester->getDisplay()));
+
+        $env    = [ 'LC_ALL' => 'C' ];
+        $tester = $this->runWithEnv($application, [ '--version' => true ], [ 'decorated' => true ], $env);
+        $this->assertSame($version, trim(preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay())));
+    }
+
     public function testRoutesFromConfig()
     {
         $this->assertSame([], ScriptProxyCommand::routesFromConfig(null));

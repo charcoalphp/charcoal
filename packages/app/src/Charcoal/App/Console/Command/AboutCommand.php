@@ -2,6 +2,7 @@
 
 namespace Charcoal\App\Console\Command;
 
+use Charcoal\App\Console\Application;
 use Composer\InstalledVersions;
 use Symfony\Component\Console\Helper\TableSeparator;
 use Symfony\Component\Console\Input\InputInterface;
@@ -50,6 +51,14 @@ EOF
                 (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
             ));
             return self::SUCCESS;
+        }
+
+        $application = $this->getApplication();
+        if ($application instanceof Application) {
+            $header = $application->getHeader($output);
+            if ($header !== null) {
+                $output->writeln([ '', $header, '' ]);
+            }
         }
 
         $rows = [];

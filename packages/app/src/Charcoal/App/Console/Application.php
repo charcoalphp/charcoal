@@ -9,6 +9,7 @@ use Charcoal\App\Console\Command\ScriptProxyCommand;
 use Charcoal\App\Console\Script\ClimateDefinitionMapper;
 use Charcoal\App\Console\Script\ScriptDefinition;
 use Charcoal\App\Console\Style\CharcoalStyle;
+use Charcoal\App\Console\Style\Header;
 use Charcoal\App\Module\ConsoleModuleInterface;
 use Charcoal\App\Script\AbstractScript;
 use Composer\InstalledVersions;
@@ -86,6 +87,13 @@ class Application extends BaseApplication
      * @var ClimateDefinitionMapper|null
      */
     private $definitionMapper;
+
+    /**
+     * The output of the current run (see {@see self::configureIO()}).
+     *
+     * @var OutputInterface|null
+     */
+    private $runOutput;
 
     /**
      * @param string $basePath The project's base path (the folder that holds `config/` and `vendor/`).
@@ -293,6 +301,94 @@ class Application extends BaseApplication
         parent::configureIO($input, $output);
 
         CharcoalStyle::registerStyles($output);
+
+        $this->runOutput = $output;
+    }
+
+    /**
+     * Show the Charcoal header above the command list, when the output allows it.
+     *
+     * Only the text format of `list` uses it (not `--raw` or `--format=json`).
+     *
+     * @return string
+     */
+    public function getHelp(): string
+    {
+        if ($this->runOutput !== null) {
+            $header = $this->getHeader($this->runOutput);
+            if ($header !== null) {
+                return $header;
+            }
+        }
+
+        return parent::getHelp();
+    }
+
+    /**
+     * Add the train to the version line (`charcoal --version`), in a terminal.
+     *
+     * @return string
+     */
+    public function getLongVersion(): string
+    {
+        $version = parent::getLongVersion();
+
+        if ($this->runOutput !== null && self::allowsDecoration($this->runOutput) && CharcoalStyle::supportsUnicode()) {
+            $version .= ' 🚂';
+        }
+
+        return $version;
+    }
+
+    /**
+     * Get the Charcoal header (flame, versions, project name and byline).
+     *
+     * @param  OutputInterface $output The console output.
+     * @return string|null NULL when the output does not allow it
+     *     (see {@see self::allowsDecoration()}) or `console.banner` is false.
+     */
+    public function getHeader(OutputInterface $output): ?string
+    {
+        if (!self::allowsDecoration($output)) {
+            return null;
+        }
+
+        $projectName = null;
+        try {
+            $config = $this->getAppConfig();
+            if ($config['console.banner'] === false) {
+                return null;
+            }
+            $projectName = (is_string($config['project_name']) ? $config['project_name'] : null);
+        } catch (Throwable $e) {
+            // The header must never fail: show it without the project name.
+        }
+
+        return Header::render($this->getVersion(), $projectName, CharcoalStyle::supportsUnicode());
+    }
+
+    /**
+     * Whether the output is a terminal that can show decorations (header, emoji).
+     *
+     * Not with `--no-ansi`, `-q`, piped output, `NO_COLOR` or in CI.
+     *
+     * @param  OutputInterface $output The console output.
+     * @return boolean
+     */
+    public static function allowsDecoration(OutputInterface $output): bool
+    {
+        if (!$output->isDecorated() || $output->isQuiet()) {
+            return false;
+        }
+
+        foreach ([ 'NO_COLOR', 'CI' ] as $name) {
+            $value = ($_SERVER[$name] ?? getenv($name));
+            if (is_string($value) && $value !== '' && $value !== 'false' && $value !== '0') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
