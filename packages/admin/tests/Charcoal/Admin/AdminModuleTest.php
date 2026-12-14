@@ -7,6 +7,8 @@ use Charcoal\Admin\Console\Command\CacheClearCommand;
 use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
+use Charcoal\Admin\Console\Command\MetadataValidateCommand;
+use Charcoal\Admin\Console\Command\ModelDescribeCommand;
 use Charcoal\Admin\Console\Command\ModelListCommand;
 use Charcoal\Admin\Console\Command\UserListCommand;
 use Charcoal\Admin\Console\Command\UserRoleListCommand;
@@ -152,6 +154,8 @@ class AdminModuleTest extends AbstractTestCase
             DbInstallCommand::class,
             DbSyncCommand::class,
             MakeModelCommand::class,
+            MetadataValidateCommand::class,
+            ModelDescribeCommand::class,
             ModelListCommand::class,
             UserListCommand::class,
             UserRoleListCommand::class,

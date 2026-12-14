@@ -20,6 +20,7 @@ use Charcoal\Admin\Console\Command\CacheClearCommand;
 use Charcoal\Admin\Console\Command\DbInstallCommand;
 use Charcoal\Admin\Console\Command\DbSyncCommand;
 use Charcoal\Admin\Console\Command\MakeModelCommand;
+use Charcoal\Admin\Console\Command\MetadataValidateCommand;
 use Charcoal\Admin\Console\Command\ModelDescribeCommand;
 use Charcoal\Admin\Console\Command\ModelListCommand;
 use Charcoal\Admin\Console\Command\UserListCommand;
@@ -114,6 +115,7 @@ class AdminModule extends AbstractModule implements
             $commands[] = DbInstallCommand::class;
             $commands[] = DbSyncCommand::class;
             $commands[] = MakeModelCommand::class;
+            $commands[] = MetadataValidateCommand::class;
             $commands[] = ModelDescribeCommand::class;
             $commands[] = ModelListCommand::class;
             $commands[] = UserListCommand::class;
@@ -173,7 +175,7 @@ class AdminModule extends AbstractModule implements
      * @param  Container $container The application container.
      * @return Config
      */
-    protected static function getConsoleAdminConfig(Container $container): Config
+    public static function getConsoleAdminConfig(Container $container): Config
     {
         return isset($container['admin/config'])
             ? $container['admin/config']

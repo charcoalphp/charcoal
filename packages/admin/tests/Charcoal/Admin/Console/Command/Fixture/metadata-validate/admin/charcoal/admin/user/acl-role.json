@@ -1,0 +1,8 @@
+{
+    "properties": {
+        "spacer": {
+            "type": "string",
+            "storable": false
+        }
+    }
+}
