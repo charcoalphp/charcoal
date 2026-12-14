@@ -408,12 +408,12 @@ class Application extends BaseApplication
         // Convert HTTP 404 Not Found to CLI-friendly error
         $container['notFoundHandler'] = function ($container) {
             return function ($request, $response) use ($container) {
+                $path = $container['request']->getUri()->getPath();
+
                 return $container['response']
                     ->withStatus(404)
-                    ->write(sprintf(
-                        'Script "%s" not found' . "\n",
-                        $container['request']->getUri()->getPath()
-                    ));
+                    ->write(sprintf('Script "%s" not found' . "\n", $path)
+                        . $this->formatAlternatives($this->findAlternatives($path)));
             };
         };
 
@@ -443,6 +443,69 @@ class Application extends BaseApplication
 
         // Map HTTP error statuses (404 not found, 500 error) to a non-zero exit code
         return ($response->getStatusCode() >= 400 ? 1 : 0);
+    }
+
+    /**
+     * Find the commands whose name is close to the given name.
+     *
+     * The name is compared in its slash form (`admin/user/create`) and its colon
+     * form (`admin:user:create`) with every name, old names included. An old name
+     * is suggested as its current name. Hidden commands are never suggested.
+     *
+     * @param  string  $name  A command name or script route, as typed.
+     * @param  integer $limit The most names to return.
+     * @return string[] The closest names first.
+     */
+    public function findAlternatives(string $name, int $limit = 5): array
+    {
+        $name = trim($name, '/');
+        if ($name === '') {
+            return [];
+        }
+
+        $needles = array_unique([ $name, ScriptProxyCommand::commandName($name) ]);
+
+        $scores = [];
+        foreach ($this->all() as $commandName => $command) {
+            if ($command instanceof ScriptProxyCommand && $command->getMainCommand() !== null) {
+                $command = $command->getMainCommand();
+            }
+            if ($command->isHidden()) {
+                continue;
+            }
+
+            $target = (string)$command->getName();
+            foreach ($needles as $needle) {
+                $distance = levenshtein($needle, (string)$commandName);
+                if ($distance <= (strlen($needle) / 3) || strpos((string)$commandName, $needle) !== false) {
+                    $scores[$target] = min(($scores[$target] ?? PHP_INT_MAX), $distance);
+                }
+            }
+        }
+
+        // Closest first, then by name.
+        uksort($scores, function ($a, $b) use ($scores) {
+            return ([ $scores[$a], $a ] <=> [ $scores[$b], $b ]);
+        });
+
+        return array_slice(array_keys($scores), 0, $limit);
+    }
+
+    /**
+     * @param  string[] $alternatives Command names.
+     * @return string The "Did you mean" lines, or an empty string.
+     */
+    private function formatAlternatives(array $alternatives): string
+    {
+        if (!$alternatives) {
+            return '';
+        }
+
+        $title = (count($alternatives) === 1 ? 'Did you mean this?' : 'Did you mean one of these?');
+
+        return "\n" . $title . "\n" . implode('', array_map(function ($name) {
+            return '    ' . $name . "\n";
+        }, $alternatives));
     }
 
     /**

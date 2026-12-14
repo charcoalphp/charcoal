@@ -159,6 +159,16 @@ class ScriptProxyCommand extends Command
     }
 
     /**
+     * The command this old name stands for (see {@see self::createOldName()}).
+     *
+     * @return self|null NULL if this command is not an old name.
+     */
+    public function getMainCommand(): ?self
+    {
+        return $this->mainCommand;
+    }
+
+    /**
      * @return array|\ArrayAccess
      */
     public function getScriptConfig()

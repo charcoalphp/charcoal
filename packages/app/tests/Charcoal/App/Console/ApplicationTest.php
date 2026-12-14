@@ -557,6 +557,36 @@ class ApplicationTest extends AbstractTestCase
         $this->assertSame($version, trim(preg_replace('/\e\[[\d;]*m/', '', $tester->getDisplay())));
     }
 
+    public function testFindAlternatives()
+    {
+        $application = $this->createApplication([
+            'routes' => [
+                'scripts' => [
+                    'admin/user/create' => [ 'ident' => 'app/script/foo', 'command' => 'user:create' ],
+                    'admin/user/list'   => [ 'ident' => 'app/script/bar', 'command' => 'user:list' ],
+                ],
+            ],
+            'console' => [
+                'commands' => [ FooCommand::class ],
+            ],
+        ]);
+
+        // A typo in a slash route suggests the current name, not the old one.
+        $this->assertSame([ 'user:create' ], $application->findAlternatives('/admin/usr/create'));
+        // A typo in a colon name.
+        $this->assertSame([ 'user:list' ], $application->findAlternatives('user:lst'));
+        $this->assertSame([ 'fixture:foo' ], $application->findAlternatives('fixture:fo'));
+        // A prefix lists every match, closest first.
+        $this->assertSame([ 'user:list', 'user:create' ], $application->findAlternatives('user'));
+        $this->assertSame([ 'user:list' ], $application->findAlternatives('user', 1));
+        // Nothing close, or nothing typed.
+        $this->assertSame([], $application->findAlternatives('foobarbaz'));
+        $this->assertSame([], $application->findAlternatives('/'));
+        // Hidden commands are never suggested.
+        $this->assertNotContains('_complete', $application->findAlternatives('_complet'));
+    }
+
+
     public function testRoutesFromConfig()
     {
         $this->assertSame([], ScriptProxyCommand::routesFromConfig(null));
