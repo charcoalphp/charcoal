@@ -62,10 +62,9 @@ class MetadataValidateCommandTest extends AbstractTestCase
      */
     protected function tearDown(): void
     {
-        $reset = function () {
-            static::$metadataCache = [];
-        };
-        \Closure::bind($reset, null, MetadataLoader::class)();
+        $cache = new \ReflectionProperty(MetadataLoader::class, 'metadataCache');
+        $cache->setAccessible(true);
+        $cache->setValue(null, []);
 
         if ($this->tmpPath !== null) {
             $files = new \RecursiveIteratorIterator(
