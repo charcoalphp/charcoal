@@ -158,9 +158,28 @@
 ## [5.3.0](https://github.com/charcoalphp/charcoal/compare/v5.2.4...v5.3.0) (2026-09-08)
 
 
+* Release/batch ([#122](https://github.com/charcoalphp/charcoal/issues/122)) ([5096401](https://github.com/charcoalphp/charcoal/commit/5096401e6836e75a6a1a3fe121b4c906777d88e4))
+
 ### Features
 
-* Release/batch ([#122](https://github.com/charcoalphp/charcoal/issues/122)) ([5096401](https://github.com/charcoalphp/charcoal/commit/5096401e6836e75a6a1a3fe121b4c906777d88e4))
+* **app**: Add path-scoped CSRF middleware based on slim/csrf-guard ([bb1e6a3](https://github.com/charcoalphp/charcoal/pull/122/changes/bb1e6a3f3ed1003a0177748247919c365bf0cb01))
+* **admin**: Add the CSRF middleware on common Admin login and password endpoints ([dc909b2](https://github.com/charcoalphp/charcoal/pull/122/changes/dc909b27947fde499947d4d8f948767446b069ab))
+
+### Bug Fixes
+
+* **app**: Add unit tests for `CsrfMiddleware` and its service registration ([10a9594](https://github.com/charcoalphp/charcoal/pull/122/changes/10a95947f5f4b10a3a9a750ed40254559ca36169))
+* **app**: Fail loudly on invalid `CsrfMiddleware` path patterns, document it ([15ceb1f](https://github.com/charcoalphp/charcoal/pull/122/changes/15ceb1fac28dfe69a7c917e3e7a15d582c3254d4))
+* **chore**: Do not log deprecated errors from script ([9d9a1a9](https://github.com/charcoalphp/charcoal/pull/122/changes/9d9a1a9c68aab86ac193a45fb176f43ebf65aff5))
+* **admin**: Use Guzzle for reCAPTCHA ([5bbf855](https://github.com/charcoalphp/charcoal/pull/122/changes/5bbf85539bb92202170e8bdc22fbe35c8c7879d3))
+* **image**: Use `sys_get_temp_dir()` instead of hardcoded `/tmp` ([9060df0](https://github.com/charcoalphp/charcoal/pull/122/changes/9060df08b4f32238475032e1ccac05772faed4a6))
+* **chore**: Fix issues flagged by PHPStan ([6759137](https://github.com/charcoalphp/charcoal/pull/122/changes/675913753f87f63d26407f5449fefb13d0ee379f))
+* **chore**: Add PHPStan, once, to CI ([cdf9bbd](https://github.com/charcoalphp/charcoal/pull/122/changes/cdf9bbd65cc11fb2072cad71ca350595fceadf02))
+* **chore**: Fix tests and add tests to PHPStan ci ([073a07a](https://github.com/charcoalphp/charcoal/pull/122/changes/073a07a51aa4014d5d8a04f889686c00b41dbbb0))
+* **chore**: More fixes from PHPStan ([6abe07e](https://github.com/charcoalphp/charcoal/pull/122/changes/6abe07e2a33bac94048da479ac547b5272d65657))
+* **chore**: Replace deprecated `FILTER_SANITIZE_STRING` with a compatible Sanitizer utility ([7d23819](https://github.com/charcoalphp/charcoal/pull/122/changes/7d2381916a087d8933c563b0f83d66281f9d2c8c))
+* **chore**: Sanitize remaining unfiltered request inputs ([3bd5835](https://github.com/charcoalphp/charcoal/pull/122/changes/3bd5835574410bf09c1102e8c7baca9adfbe65d6))
+* **chore**: Fix PHPCS ([4a47093](https://github.com/charcoalphp/charcoal/pull/122/changes/4a47093a26365300b4474d3377560708f2918436))
+* **chore**: Suppress AWS SDK's PHP <8.1 deprecation warning in S3 client ([a3fe136](https://github.com/charcoalphp/charcoal/pull/122/changes/a3fe1367b7095fda0a26368def03aa1dcafe1b65))
 
 ## [5.2.4](https://github.com/charcoalphp/charcoal/compare/v5.2.3...v5.2.4) (2026-09-04)
 
