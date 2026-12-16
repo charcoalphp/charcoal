@@ -1,0 +1,47 @@
+<?php
+
+namespace {NAMESPACE};
+
+{USES}
+
+/**
+ * Class {CLASS}
+ */
+class {CLASS} extends Content{IMPLEMENTS}
+{
+{TRAITS}
+
+    /** @var mixed */
+    protected $name;
+
+    /**
+     * @param  Container $container Pimple DI Container.
+     * @return void
+     */
+    protected function setDependencies(Container $container)
+    {
+        parent::setDependencies($container);
+        $this->setCollectionLoader($container['model/collection/loader']);
+    }
+
+
+    /* --- Getters + Setters --- */
+
+    /**
+     * @return mixed
+     */
+    public function getName()
+    {
+        return $this->name;
+    }
+
+    /**
+     * @param  mixed $name Name.
+     * @return self
+     */
+    public function setName($name)
+    {
+        $this->name = $this->translator()->translation($name);
+        return $this;
+    }
+{METHODS}}

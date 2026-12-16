@@ -5,6 +5,19 @@
         "cache": "memory"
     },
 
+    "install_types": {
+        "charcoal/admin/user": true,
+        "charcoal/admin/user/acl-role": true,
+        "charcoal/admin/user/auth-token": true,
+        "charcoal/admin/user/lost-password-token": true,
+        "charcoal/admin/user/permission": true,
+        "charcoal/admin/user/permission-category": true,
+        "charcoal/admin/object/notification": true,
+        "charcoal/object/object-route": true,
+        "charcoal/object/object-revision": true,
+        "charcoal/object/object-schedule": true
+    },
+
     "routes": {
         "templates": {
             "home": {
@@ -175,70 +188,112 @@
         },
         "scripts": {
             "notification/minute": {
-                "ident": "charcoal/admin/script/notification/process-minute"
+                "ident": "charcoal/admin/script/notification/process-minute",
+                "command": "notification:process-minute",
+                "description": "Process the notifications sent every minute."
             },
             "notification/hourly": {
-                "ident": "charcoal/admin/script/notification/process-hourly"
+                "ident": "charcoal/admin/script/notification/process-hourly",
+                "command": "notification:process-hourly",
+                "description": "Process the hourly notifications."
             },
             "notification/daily": {
-                "ident": "charcoal/admin/script/notification/process-daily"
+                "ident": "charcoal/admin/script/notification/process-daily",
+                "command": "notification:process-daily",
+                "description": "Process the daily notifications."
             },
             "notification/weekly": {
-                "ident": "charcoal/admin/script/notification/process-weekly"
+                "ident": "charcoal/admin/script/notification/process-weekly",
+                "command": "notification:process-weekly",
+                "description": "Process the weekly notifications."
             },
             "notification/monthly": {
-                "ident": "charcoal/admin/script/notification/process-monthly"
+                "ident": "charcoal/admin/script/notification/process-monthly",
+                "command": "notification:process-monthly",
+                "description": "Process the monthly notifications."
             },
             "object/create": {
-                "ident": "charcoal/admin/script/object/create"
+                "ident": "charcoal/admin/script/object/create",
+                "command": "object:create",
+                "description": "Create an object."
             },
             "object/table/alter": {
-                "ident": "charcoal/admin/script/object/table/alter"
+                "ident": "charcoal/admin/script/object/table/alter",
+                "command": "db:table:alter",
+                "description": "Alter an object's table to match its metadata."
             },
             "object/table/alter-primary-key": {
-                "ident": "charcoal/admin/script/object/table/alter-primary-key"
+                "ident": "charcoal/admin/script/object/table/alter-primary-key",
+                "command": "db:table:alter-primary-key",
+                "description": "Alter an object's table primary key."
             },
             "object/table/create": {
-                "ident": "charcoal/admin/script/object/table/create"
+                "ident": "charcoal/admin/script/object/table/create",
+                "command": "db:table:create",
+                "description": "Create an object's table from its metadata."
             },
             "object/process-schedules": {
-                "ident": "charcoal/admin/script/object/process-schedules"
+                "ident": "charcoal/admin/script/object/process-schedules",
+                "command": "object:process-schedules",
+                "description": "Process the scheduled object changes."
             },
             "objects": {
-                "ident": "charcoal/admin/script/objects"
+                "ident": "charcoal/admin/script/objects",
+                "command": "object:list",
+                "description": "List the objects of a type."
             },
             "user/create": {
-                "ident": "charcoal/admin/script/user/create"
+                "ident": "charcoal/admin/script/user/create",
+                "command": "user:create",
+                "description": "Create an admin user."
             },
             "user/role/create": {
-                "ident": "charcoal/admin/script/user/acl-role/create"
+                "ident": "charcoal/admin/script/user/acl-role/create",
+                "command": "user:role:create",
+                "description": "Create an ACL role."
             },
             "user/reset-password": {
-                "ident": "charcoal/admin/script/user/reset-password"
+                "ident": "charcoal/admin/script/user/reset-password",
+                "command": "user:reset-password",
+                "description": "Reset a user's password."
             },
             "tools/static-website/add": {
-                "ident": "charcoal/admin/script/tools/static-website/add"
+                "ident": "charcoal/admin/script/tools/static-website/add",
+                "description": "Add a page to the static website."
             },
             "tools/static-website/delete": {
-                "ident": "charcoal/admin/script/tools/static-website/delete"
+                "ident": "charcoal/admin/script/tools/static-website/delete",
+                "description": "Delete a page from the static website."
             },
             "tools/static-website/update": {
-                "ident": "charcoal/admin/script/tools/static-website/update"
+                "ident": "charcoal/admin/script/tools/static-website/update",
+                "command": "static-website:update",
+                "description": "Update the static website files in the cache."
             },
             "tools/static-website/crawl": {
-                "ident": "charcoal/admin/script/tools/static-website/crawl"
+                "ident": "charcoal/admin/script/tools/static-website/crawl",
+                "command": "static-website:crawl",
+                "description": "Crawl the site to build the static website."
             },
             "tools/check-links": {
-                "ident": "charcoal/admin/script/tools/check-links"
+                "ident": "charcoal/admin/script/tools/check-links",
+                "command": "links:check",
+                "description": "Check a site for broken links."
             },
             "tools/copy-assets": {
-                "ident": "charcoal/admin/script/tools/copy-assets"
+                "ident": "charcoal/admin/script/tools/copy-assets",
+                "command": "admin:assets:copy",
+                "description": "Copy the admin assets to a directory."
             },
             "tools/optimize-images": {
-                "ident": "charcoal/admin/script/tools/optimize-images"
+                "ident": "charcoal/admin/script/tools/optimize-images",
+                "command": "image:optimize",
+                "description": "Optimize the images in a directory."
             },
             "tools/resize-images": {
-                "ident": "charcoal/admin/script/tools/resize-images"
+                "ident": "charcoal/admin/script/tools/resize-images",
+                "command": "image:resize",
+                "description": "Resize the images in a directory."
             }
         }
     },

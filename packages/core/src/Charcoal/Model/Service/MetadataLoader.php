@@ -198,6 +198,60 @@ final class MetadataLoader implements LoggerAwareInterface
     }
 
     /**
+     * Load the metadata files of one identifier only, without
+     * the metadata of its parent classes and interfaces.
+     *
+     * For example, the properties a model defines itself.
+     *
+     * @param  string $ident The metadata identifier, or a class name.
+     * @return array Empty if the identifier has no metadata file.
+     */
+    public function loadOwnMetadata(string $ident): array
+    {
+        if (strpos($ident, '\\') !== false) {
+            $ident = $this->metaKeyFromClassName($ident);
+        }
+
+        $data = $this->loadMetadataFromSource($ident);
+
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * List the metadata files of an identifier, in the order they are merged:
+     * the parent classes and interfaces first, then the identifier's own files.
+     * A later file replaces the values of an earlier one.
+     *
+     * @param  string $ident The metadata identifier, or a class name.
+     * @return array<int, array{key: string, file: string}> The metadata key and path of each file.
+     */
+    public function metadataFiles(string $ident): array
+    {
+        if (strpos($ident, '\\') !== false) {
+            $ident = $this->metaKeyFromClassName($ident);
+        }
+
+        $files = [];
+        foreach ($this->hierarchy($ident) as $metaKey) {
+            $path = $this->filePathFromMetaKey($metaKey);
+            if (file_exists($path)) {
+                $files[] = [ 'key' => $metaKey, 'file' => $path ];
+                continue;
+            }
+
+            // Same order as loadFile(): the last path is merged first.
+            foreach (array_reverse($this->paths()) as $dir) {
+                $file = $dir . DIRECTORY_SEPARATOR . $path;
+                if (file_exists($file)) {
+                    $files[] = [ 'key' => $metaKey, 'file' => $file ];
+                }
+            }
+        }
+
+        return $files;
+    }
+
+    /**
      * Fetch the metadata for the given identifiers.
      *
      * @param  array $idents One or more metadata identifiers to load.

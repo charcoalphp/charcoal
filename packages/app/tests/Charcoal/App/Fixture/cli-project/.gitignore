@@ -1,0 +1,2 @@
+# The fixture needs its own vendor/autoload.php (see CliSmokeTest).
+!vendor/

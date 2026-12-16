@@ -33,6 +33,7 @@ use Charcoal\App\Route\ActionRoute;
 use Charcoal\App\Route\RouteInterface;
 use Charcoal\App\Route\TemplateRoute;
 use Charcoal\App\Script\ScriptInterface;
+use Charcoal\App\ServiceProvider\ConsoleServiceProvider;
 use Charcoal\App\ServiceProvider\DatabaseServiceProvider;
 use Charcoal\App\ServiceProvider\FilesystemServiceProvider;
 use Charcoal\App\ServiceProvider\ScriptServiceProvider;
@@ -74,6 +75,7 @@ class AppServiceProvider implements ServiceProviderInterface
     public function register(Container $container)
     {
         $container->register(new CacheServiceProvider());
+        $container->register(new ConsoleServiceProvider());
         $container->register(new DatabaseServiceProvider());
         $container->register(new FilesystemServiceProvider());
         $container->register(new LoggerServiceProvider());

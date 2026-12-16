@@ -1,0 +1,50 @@
+
+
+    /* --- Event Hooks --- */
+
+    /**
+     * @return boolean
+     */
+    protected function preSave()
+    {
+        $this->setSlug($this->generateSlug());
+        return parent::preSave();
+    }
+
+    /**
+     * @param  array|null $properties Properties.
+     * @return boolean
+     */
+    protected function preUpdate(?array $properties = null)
+    {
+        $this->setSlug($this->generateSlug());
+        return parent::preUpdate($properties);
+    }
+
+    /**
+     * @return boolean
+     */
+    protected function preDelete()
+    {
+        $this->deleteObjectRoutes();
+        return parent::preDelete();
+    }
+
+    /**
+     * @return boolean
+     */
+    protected function postSave()
+    {
+        $this->generateObjectRoute($this->getSlug());
+        return parent::postSave();
+    }
+
+    /**
+     * @param  array|null $properties Properties.
+     * @return boolean
+     */
+    protected function postUpdate(?array $properties = null)
+    {
+        $this->generateObjectRoute($this->getSlug());
+        return parent::postUpdate($properties);
+    }

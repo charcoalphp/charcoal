@@ -1,0 +1,118 @@
+{
+{LABELS}    "admin": {
+        "lists": {
+            "app.default": {
+                "properties": [
+                    "name",
+                    "last_modified",
+                    "active"
+                ],
+                "orders": [
+                    {
+                        "property": "position",
+                        "mode": "asc"
+                    }
+                ],
+                "list_actions": [
+                    {
+                        "ident": "create",
+                        "url": "object/edit?obj_type={{ objType }}",
+                        "permissions": [ "object/create" ]
+                    }
+                ],
+                "properties_options": {
+                    "last_modified": {
+                        "view_options": {
+                            "attr": {
+                                "width": "15%"
+                            }
+                        }
+                    },
+                    "active": {
+                        "view_options": {
+                            "attr": {
+                                "width": "5%",
+                                "class": "text-center"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "default_list": "app.default",
+        "forms": {
+            "app.edit": {
+                "groups": {
+                    "info": {
+                        "title": {
+                            "en": "Information",
+                            "fr": "Information"
+                        },
+                        "priority": 100,
+                        "properties": [
+                            "name"
+                        ]
+                    },
+                    "options": {
+                        "title": {
+                            "en": "Options",
+                            "fr": "Options"
+                        },
+                        "priority": 200,
+                        "properties": [
+                            "active"
+                        ]
+                    }
+                },
+                "sidebars": {
+                    "default": {}
+                }
+            }
+        },
+        "default_form": "app.edit",
+        "form_sidebars": {
+            "default": {
+                "properties": [
+                    "created",
+                    "created_by",
+                    "last_modified",
+                    "last_modified_by"
+                ]
+            }
+        },
+        "dashboards": {
+            "admin.edit": {
+                "layout": {
+                    "structure": [
+                        { "columns": [ 1 ] }
+                    ]
+                },
+                "widgets": {
+                    "form": {
+                        "type": "charcoal/admin/widget/object-form",
+                        "form_ident": "app.edit",
+                        "group_display_mode": "tab"
+                    }
+                }
+            },
+            "admin.table": {
+                "layout": {
+                    "structure": [
+                        { "columns": [ 1 ] }
+                    ]
+                },
+                "widgets": {
+                    "table": {
+                        "type": "charcoal/admin/widget/table",
+                        "obj_type": "{TYPE}",
+                        "collection_ident": "app.default",
+                        "sortable": true
+                    }
+                }
+            }
+        },
+        "default_create_dashboard": "admin.edit",
+        "default_edit_dashboard": "admin.edit",
+        "default_collection_dashboard": "admin.table"
+    }
+}

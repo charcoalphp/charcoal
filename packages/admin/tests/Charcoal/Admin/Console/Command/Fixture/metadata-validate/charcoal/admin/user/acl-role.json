@@ -1,0 +1,9 @@
+{
+    "admin": {
+        "lists": {
+            "with-admin-property": {
+                "properties": [ "ident", "spacer" ]
+            }
+        }
+    }
+}

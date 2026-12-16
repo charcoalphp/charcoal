@@ -1,25 +1,38 @@
 #!/usr/bin/env php
 <?php
 
-use Slim\Http\Environment as SlimEnvironment;
+declare(strict_types=1);
 
-use Charcoal\App\App;
-use Charcoal\App\AppConfig;
-use Charcoal\App\AppContainer;
+error_reporting(E_ALL & ~E_DEPRECATED);
 
-// Ensure CLI mode
+use Charcoal\App\Console\Application as ConsoleApplication;
+use Charcoal\App\Console\Command\ScriptProxyCommand;
+use Symfony\Component\Console\Input\ArgvInput;
+
+// Ensure this is being used via a CLI
 if (PHP_SAPI !== 'cli') {
-    die('This program can only be executed from a terminal / Command Line Interface'."\n");
+    die('This program can only be executed from a command line interface' . "\n");
 }
 
-$autoloaderPath = [
-    __DIR__.'/../../../../vendor/autoload.php',
-    __DIR__.'/../vendor/autoload.php',
-    __DIR__.'/../autoload.php'
+// Find Composer autoloader
+$autoloaderPaths = [
+    // Installed as a dependency: vendor/charcoal/app/bin
+    __DIR__ . '/../../../../vendor/autoload.php',
+    // Inside the Charcoal monorepo: packages/app/bin
+    __DIR__ . '/../../../vendor/autoload.php',
+    // Standalone package
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../autoload.php',
 ];
 
+$cwd = getcwd();
+if (is_string($cwd)) {
+    // Check the current working directory.
+    array_unshift($autoloaderPaths, $cwd . '/vendor/autoload.php');
+}
+
 $autoloaderFound = false;
-foreach ($autoloaderPath as $file) {
+foreach ($autoloaderPaths as $file) {
     if (file_exists($file)) {
         $autoloaderFound = true;
         include $file;
@@ -27,63 +40,59 @@ foreach ($autoloaderPath as $file) {
     }
 }
 if (!$autoloaderFound) {
-    die('Composer autoloader not found.'."\n");
+    fwrite(STDERR, 'Composer autoloader not found.' . "\n");
+    exit(1);
 }
 
-$baseDir = dirname(dirname(realpath($file)));
+// Resolve the application's base path from the Composer autoloader path
+$baseDir = dirname(realpath($file), 2);
 
+// phpcs:disable Squiz.PHP.GlobalKeyword.NotAllowed
 global $argv;
-// Convert command line arguments into a URL (for Slim)
-$argv = $GLOBALS['argv'];
-if (!isset($argv[1])) {
-    die('This script requires at least one parameter: the script action name / ident.'."\n");
+// phpcs:enable Squiz.PHP.GlobalKeyword.NotAllowed
+
+// Default file path
+$confFile = $baseDir . '/config/config.php';
+if (!file_exists($confFile)) {
+    fwrite(STDERR, 'Charcoal configuration file not found.' . "\n");
+    exit(1);
 }
-$path = '/'.ltrim($argv[1], '/');
 
-$config = new AppConfig();
-$config->addFile($baseDir.'/config/config.php');
-$config->set('base_path', $baseDir . '/');
+// The console application boots the config and container when first needed.
+$console = new ConsoleApplication($baseDir);
+$input   = new ArgvInput($argv);
+$name    = $input->getFirstArgument();
 
-// Serve the application from the web directory.
-chdir($config['public_path']);
+try {
+    // No argument (runs `list`), or a registered command or alias.
+    $isCommand = ($name === null || $console->has($name));
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+}
 
-// Create container and configure it (with charcoal-config)
-$container = new AppContainer([
-    'config'   => $config
-]);
+if ($isCommand) {
+    $command = ($name === null ? null : $console->get($name));
+    $index   = ($name === null ? false : array_search($name, $argv, true));
+    $args    = ($index === false ? [] : array_slice($argv, ($index + 1)));
 
-// Handle "404 Not Found"
-$container['notFoundHandler'] = function ($container)
-{
-    return function ($request, $response) use ($container)
-    {
-        return $container['response']
-            ->withStatus(404)
-            ->write(sprintf('Script "%s" not found', $container['request']->getUri()->getPath())."\n");
-    };
-};
+    // `<name> --help` shows the Symfony help, made from the script's arguments.
+    // Old names, `-h` for scripts that use it, and scripts whose arguments
+    // cannot be read still get the script's own usage.
+    if ($command instanceof ScriptProxyCommand && !$command->wantsConsoleHelp($args)) {
+        // Legacy scripts parse the raw arguments with CLImate,
+        // so skip Symfony's input parsing and give them the route they always had.
+        $route = $command->getScriptRoute();
+        if ($index !== false) {
+            $argv[$index] = $route;
+            $_SERVER['argv'][$index] = $route;
+        }
 
-// Handle "500 Server Error"
-$container['errorHandler'] = function ($container)
-{
-    return function ($request, $response, $exception) use ($container)
-    {
-        return $container['response']
-            ->withStatus(500)
-            ->write(
-                sprintf('Something went wrong! [%s]'."\n", $exception->getMessage())
-            );
-    };
-};
+        exit($console->runScript($route));
+    }
 
-// Fake environment (for CLI) with path
-$container['environment'] = function($container) use ($path) {
-    return SlimEnvironment::mock([
-        'PATH_INFO'   => $path,
-        'REQUEST_URI' => $path
-    ]);
-};
+    exit($console->run($input));
+}
 
-// Charcoal / Slim is the main app
-$app = App::instance($container);
-$app->run();
+// Anything else is a legacy script route, handled by Slim as before.
+exit($console->runScript($argv[1]));

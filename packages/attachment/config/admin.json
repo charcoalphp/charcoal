@@ -1,5 +1,9 @@
 {
     "admin": {
+        "install_types": {
+            "charcoal/attachment/object/attachment": true,
+            "charcoal/attachment/object/join": true
+        },
         "routes": {
             "actions": {
                 "join": {
@@ -14,10 +18,14 @@
             },
             "scripts": {
                 "attachment/migrate": {
-                    "ident": "charcoal/attachment/script/migrate"
+                    "ident": "charcoal/attachment/script/migrate",
+                    "command": "attachment:migrate",
+                    "description": "Upgrade the attachment tables from 0.1 to 0.2."
                 },
                 "attachment/cleanup": {
-                    "ident": "charcoal/attachment/script/cleanup"
+                    "ident": "charcoal/attachment/script/cleanup",
+                    "command": "attachment:cleanup",
+                    "description": "Remove unassociated attachments."
                 }
             }
         }

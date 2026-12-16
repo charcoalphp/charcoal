@@ -1,0 +1,27 @@
+{
+    "properties": {
+        "id": {
+            "type": "id",
+            "mode": "auto-increment"
+        },
+        "name": {
+            "type": "string",
+            "l10n": true,
+            "label": {
+                "en": "Name",
+                "fr": "Nom"
+            }
+        }
+    },
+    "routable": {
+        "pattern": "{{ name }}",
+        "prefix": "{OBJECT_TYPE}/",
+        "editable": true
+    },
+    "sources": {
+        "default": {
+            "table": "{TABLE}"
+        }
+    },
+    "default_source": "default"
+}

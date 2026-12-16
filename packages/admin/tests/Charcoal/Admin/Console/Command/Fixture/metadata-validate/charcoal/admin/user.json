@@ -1,0 +1,32 @@
+{
+    "properties": {
+        "bad_type": {
+            "type": "not-a-property-type"
+        },
+        "no_type": {
+            "label": "No type"
+        },
+        "bad_ref": {
+            "type": "object",
+            "obj_type": "test/missing-model"
+        }
+    },
+    "admin": {
+        "lists": {
+            "broken": {
+                "properties": [ "email", "ghost_list" ]
+            }
+        },
+        "forms": {
+            "default": {
+                "groups": {
+                    "extra": "unknown-group",
+                    "broken": {
+                        "properties": [ "ghost_group" ]
+                    }
+                }
+            }
+        },
+        "default_form": "missing-form"
+    }
+}

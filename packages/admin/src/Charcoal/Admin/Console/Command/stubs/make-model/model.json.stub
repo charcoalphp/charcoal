@@ -1,0 +1,22 @@
+{
+    "properties": {
+        "id": {
+            "type": "id",
+            "mode": "auto-increment"
+        },
+        "name": {
+            "type": "string",
+            "l10n": true,
+            "label": {
+                "en": "Name",
+                "fr": "Nom"
+            }
+        }
+    },
+    "sources": {
+        "default": {
+            "table": "{TABLE}"
+        }
+    },
+    "default_source": "default"
+}
