@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.6](https://github.com/charcoalphp/charcoal/compare/v5.4.5...v5.4.6) (2026-12-17)
+
+
+### Bug Fixes
+
+* **email:** Update phpmailer from v6 to v7 ([dc43a28](https://github.com/charcoalphp/charcoal/commit/dc43a28685025029b8dfdd9ec1066d71f1783154))
+
 ## [5.4.5](https://github.com/charcoalphp/charcoal/compare/v5.4.4...v5.4.5) (2026-12-09)
 
 
