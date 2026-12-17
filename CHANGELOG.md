@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.7](https://github.com/charcoalphp/charcoal/compare/v5.4.6...v5.4.7) (2026-12-17)
+
+
+### Bug Fixes
+
+* **admin:** Remove assetic in favor of local sets of classes ([51fa362](https://github.com/charcoalphp/charcoal/commit/51fa3620a0d32a20a353dd68f7fed16bbcffd14f))
+
 ## [5.4.6](https://github.com/charcoalphp/charcoal/compare/v5.4.5...v5.4.6) (2026-12-17)
 
 
