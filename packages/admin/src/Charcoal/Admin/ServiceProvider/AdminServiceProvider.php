@@ -6,11 +6,8 @@ namespace Charcoal\Admin\ServiceProvider;
 use Charcoal\Admin\AssetsConfig;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
-use Assetic\Asset\AssetReference;
 use Charcoal\Attachment\Object\File;
 use Charcoal\Factory\GenericResolver;
-// from 'kriswallsmith/assetic'
-use Assetic\AssetManager;
 // From PSR-7
 use Psr\Http\Message\UriInterface;
 // From Slim
