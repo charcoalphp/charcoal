@@ -35,7 +35,7 @@
 
     @media (max-width: $to-large) {
         background-color: $charcoal-gray-6;
-        padding: $unit / 2;
+        padding: math.div($unit, 2);
 
         -webkit-overflow-scrolling: touch;
         transition: transform 0.5s;
@@ -44,17 +44,17 @@
     @media (min-width: $from-large) {
         margin-left: rem($nav-main-width);
         width: calc(100% - #{rem($nav-main-width)});
-        padding: 0 rem($unit / 2);
+        padding: 0 rem(math.div($unit, 2));
         padding-bottom: rem($unit);
     }
 
     &.-padding-top {
         @media (max-width: $to-large) {
-            padding-top: $unit / 2;
+            padding-top: math.div($unit, 2);
         }
 
         @media (min-width: $from-large) {
-            padding-top: rem($unit / 2);
+            padding-top: rem(math.div($unit, 2));
         }
     }
 
@@ -68,7 +68,7 @@
 
 .c-nav-secondary_row {
     & + & {
-        margin-top: $unit / 2;
+        margin-top: math.div($unit, 2);
     }
 }
 
@@ -124,7 +124,7 @@
     display: flex;
     flex-grow: 1;
     font-size: 12px;
-    padding: $font-size rem($unit / 2);
+    padding: $font-size rem(math.div($unit, 2));
     position: relative;
     transition: background-color $speed, color $speed, border-radius 0.1s 0.3s;
 
@@ -217,7 +217,7 @@
 .c-nav-secondary_footer {
     background-color: $charcoal-gray-4;
     color: $charcoal-gray-1;
-    padding: $unit / 2;
+    padding: math.div($unit, 2);
 
     @media (max-width: $to-small) {
         left: $unit;

@@ -6,10 +6,10 @@
     .form-field > &.c-structure-property.-bordered {
         border:        1px solid $input-border-color;
         border-radius: $input-border-radius;
-        padding:       ($grid-gutter-width / 2);
+        padding:       math.div($grid-gutter-width, 2);
 
         @media (min-width: $from-large) {
-            padding: rem($unit / 2);
+            padding: rem(math.div($unit, 2));
         }
     }
 }

@@ -60,14 +60,14 @@
 }
 
 .c-form-widget_groups {
-    margin-top: rem($unit / 2);
+    margin-top: rem(math.div($unit, 2));
 
     .c-form-widget.-quick-form &:first-child {
         margin-top: 0;
     }
 
     .c-form-widget.-quick-form & {
-        margin-bottom: rem($unit / 2);
+        margin-bottom: rem(math.div($unit, 2));
     }
 
     .c-form-widget_group {
@@ -81,7 +81,7 @@
         }
 
         &:first-child > header {
-            margin-top: rem($unit / 2);
+            margin-top: rem(math.div($unit, 2));
         }
 
         .c-form-widget_group_content {
@@ -92,7 +92,7 @@
             .c-form-widget.-quick-form &,
             .c-form-widget.-object-form &,
             .c-form-widget.-tabbed & {
-                padding: rem($unit / 2);
+                padding: rem(math.div($unit, 2));
             }
 
             .c-form-widget.-quick-form & {
@@ -105,8 +105,8 @@
                 //border-top-right-radius: 0;
 
                 @media (min-width: $from-large) {
-                    margin-bottom: rem($unit / 2);
-                    padding: rem($unit / 2) rem($unit / 2) 0;
+                    margin-bottom: rem(math.div($unit, 2));
+                    padding: rem(math.div($unit, 2)) rem(math.div($unit, 2)) 0;
                 }
             }
         }
@@ -114,7 +114,7 @@
 
     .c-form-widget.-stacked & {
         .c-form-widget_group + .c-form-widget_group {
-            margin-top: rem($unit / 2);
+            margin-top: rem(math.div($unit, 2));
         }
     }
 }
@@ -131,7 +131,7 @@
 
 .o-container .c-form-widget.-sticky-sidebar {
     @media (min-width: $from-small) {
-        margin-right: -#{rem($unit / 2)};
+        margin-right: -#{rem(math.div($unit, 2))};
     }
 }
 
