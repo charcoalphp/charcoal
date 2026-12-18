@@ -51,7 +51,7 @@
         "load-grunt-config": "^4.0.1",
         "postcss": "^8.4.14",
         "postcss-banner": "^4.0.1",
-        "sass": "^1.104.1",
+        "sass": "1.70.0",
         "tempusdominus-core": "^5.19.3"
     },
     "scripts": {
