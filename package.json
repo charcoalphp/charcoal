@@ -11,8 +11,8 @@
         "semantic-release": "^19.0.2"
     },
     "engines": {
-        "node": ">=16",
-        "npm": ">=8"
+        "node": ">=22",
+        "npm": ">=9"
     },
     "config": {
         "commitizen": {
