@@ -29,7 +29,7 @@
 
 .card-collapsible {
     & + & {
-        margin-top: rem($unit / 2);
+        margin-top: rem(math.div($unit, 2));
     }
 }
 

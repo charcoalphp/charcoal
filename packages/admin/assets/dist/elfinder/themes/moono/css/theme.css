@@ -210,7 +210,7 @@
   box-shadow: 0 1px 0 #fff inset;
   background: #CFD1CF;
   background-image: linear-gradient(to bottom, #F5F5F5, #CFD1CF);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F5F5F5', endColorstr='#CFD1CF');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F5F5F5", endColorstr="#CFD1CF");
 }
 
 /* toolbar buttons */
@@ -223,7 +223,7 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.15) inset;
   background: #E4E4E4;
   background-image: linear-gradient(to bottom, #FFFFFF, #E4E4E4);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FFFFFF', endColorstr='#E4E4E4');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FFFFFF", endColorstr="#E4E4E4");
 }
 
 /* toolbar buttons */
@@ -246,7 +246,7 @@
   box-shadow: 0 0 1px rgba(0, 0, 0, 0.3) inset;
   background: #ccc;
   background-image: linear-gradient(to bottom, #F2F2F2, #ccc);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F2F2F2', endColorstr='#CCCCCC');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F2F2F2", endColorstr="#CCCCCC");
 }
 
 /* disabled buttons */
@@ -579,7 +579,7 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.15) inset;
   background: #E4E4E4;
   background-image: linear-gradient(to bottom, #FFFFFF, #E4E4E4);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FFFFFF', endColorstr='#E4E4E4');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FFFFFF", endColorstr="#E4E4E4");
 }
 
 .elfinder .elfinder-navbar-dir:hover {
@@ -589,7 +589,7 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.15) inset;
   background: #E4E4E4;
   background-image: linear-gradient(to bottom, #FFFFFF, #E4E4E4);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FFFFFF', endColorstr='#E4E4E4');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FFFFFF", endColorstr="#E4E4E4");
 }
 
 /* Navbar Restrictions */
@@ -771,7 +771,7 @@
   box-shadow: 0 1px 0 #fff inset;
   background: #CFD1CF;
   background-image: linear-gradient(to bottom, #F5F5F5, #CFD1CF);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F5F5F5', endColorstr='#CFD1CF');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F5F5F5", endColorstr="#CFD1CF");
 }
 
 /* sorter icon */
@@ -912,7 +912,7 @@
   box-shadow: 0 1px 0 #fff inset;
   background: #CFD1CF;
   background-image: linear-gradient(to bottom, #F5F5F5, #CFD1CF);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F5F5F5', endColorstr='#CFD1CF');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F5F5F5", endColorstr="#CFD1CF");
 }
 
 /* icons */
@@ -976,7 +976,7 @@
   border-radius: 3px 3px 0 0;
   background: #D4D4D4;
   background-image: linear-gradient(to bottom, #FAFAFA, #EDEDED);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FAFAFA', endColorstr='#EDEDED');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FAFAFA", endColorstr="#EDEDED");
 }
 
 /* selected tab */
@@ -993,7 +993,7 @@
 .elfinder-dialog .ui-tabs-nav li:active {
   background: #EDEDED;
   background: linear-gradient(to bottom, #EDEDED 0%, #FFFFFF 100%);
-  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#EDEDED', endColorstr='#FFFFFF', GradientType=0);
+  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#EDEDED", endColorstr="#FFFFFF", GradientType=0);
 }
 
 /* info dialog */
@@ -1045,7 +1045,7 @@
   border-radius: 0 0 2px 2px;
   background: #CFD1CF;
   background-image: linear-gradient(to bottom, #EBEBEB, #CFD1CF);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#EBEBEB', endColorstr='#CFD1CF');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#EBEBEB", endColorstr="#CFD1CF");
 }
 
 /* buttons */
@@ -1069,14 +1069,14 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.15) inset;
   background: #E4E4E4;
   background-image: linear-gradient(to bottom, #FFFFFF, #E4E4E4);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FFFFFF', endColorstr='#E4E4E4');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FFFFFF", endColorstr="#E4E4E4");
 }
 
 .elfinder-dialog .ui-button:hover {
   border-color: #9E9E9E;
   background: #ccc;
   background-image: linear-gradient(to bottom, #F2F2F2, #ccc);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F2F2F2', endColorstr='#CCCCCC');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F2F2F2", endColorstr="#CCCCCC");
 }
 
 .elfinder-dialog .ui-button:active {
@@ -1177,7 +1177,7 @@
   border-radius: 0;
   background: #CFD1CF;
   background-image: linear-gradient(to bottom, #EBEBEB, #CFD1CF);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#EBEBEB', endColorstr='#CFD1CF');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#EBEBEB", endColorstr="#CFD1CF");
 }
 
 .elfinder .elfinder-path {
@@ -1193,7 +1193,7 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.15) inset;
   background: #E4E4E4;
   background-image: linear-gradient(to bottom, #FFFFFF, #E4E4E4);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#FFFFFF', endColorstr='#E4E4E4');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#FFFFFF", endColorstr="#E4E4E4");
 }
 
 /* breadcrumbs */
@@ -1218,7 +1218,7 @@
   box-shadow: 0 0 1px rgba(0, 0, 0, 0.3) inset;
   background: #ccc;
   background-image: linear-gradient(to bottom, #F2F2F2, #ccc);
-  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr='#F2F2F2', endColorstr='#CCCCCC');
+  filter: progid:DXImageTransform.Microsoft.gradient(gradientType=0, startColorstr="#F2F2F2", endColorstr="#CCCCCC");
 }
 
 .elfinder .elfinder-statusbar .elfinder-stat-selected {

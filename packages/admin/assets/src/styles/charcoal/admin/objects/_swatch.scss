@@ -5,8 +5,8 @@
 .o-swatch {
     display: inline-block;
     position: relative;
-    width:  rem($unit / 2);
-    height: rem($unit / 2);
+    width:  rem(math.div($unit, 2));
+    height: rem(math.div($unit, 2));
     vertical-align: middle;
 }
 

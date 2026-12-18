@@ -11,6 +11,6 @@
     }
 
     @media (min-width: $from-small) {
-        margin: rem($unit / 2) 0;
+        margin: rem(math.div($unit, 2)) 0;
     }
 }

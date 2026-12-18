@@ -9,7 +9,7 @@
         }
 
         @media (min-width: $from-small) {
-            margin-top: rem($unit / 2);
+            margin-top: rem(math.div($unit, 2));
         }
     }
 }
