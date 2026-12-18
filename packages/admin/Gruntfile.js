@@ -11,15 +11,26 @@ module.exports = function (grunt)
 {
     var path = require('path');
 
+    var basePath = '';
+    if (__filename.includes('/vendor/charcoal/charcoal/packages/admin/')) {
+        // Framework installation
+        basePath = '../../../../..';
+    } else if (__filename.includes('/vendor/charcoal/admin/')) {
+        // Package installation
+        basePath = '../../..';
+    }
+
+    basePath = path.resolve(__dirname, basePath);
+
     require('load-grunt-config')(grunt, {
-        configPath: path.join(process.cwd(), 'build/grunt/config'),
+        configPath: path.join(__dirname, 'build/grunt/config'),
         data: {
             paths: {
                 grunt:    'build/grunt',
                 npm:      'node_modules',
                 composer: 'vendor',
                 dist:     'assets/dist',
-                prod:     '../../../www/assets/admin',
+                prod:     path.join(basePath, 'www/assets/admin'),
                 fonts:    'assets/dist/fonts',
                 elfinder: {
                     src:  'vendor/studio-42/elfinder',
