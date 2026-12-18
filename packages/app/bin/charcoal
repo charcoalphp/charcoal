@@ -12,12 +12,16 @@ error_reporting(E_ALL & ~E_DEPRECATED);
 
 // Ensure this is being used via a CLI
 if (PHP_SAPI !== 'cli') {
-    die('This program can only be executed from a command line interface' . "\n");
+    exit('This program can only be executed from a command line interface' . "\n");
 }
 
 // Find Composer autoloader
 $autoloaderPaths = [
+    // Installed as a dependency: vendor/charcoal/app/bin
     __DIR__ . '/../../../../vendor/autoload.php',
+    // Inside the Charcoal monorepo: packages/app/bin
+    __DIR__ . '/../../../vendor/autoload.php',
+    // Standalone package
     __DIR__ . '/../vendor/autoload.php',
     __DIR__ . '/../autoload.php',
 ];
@@ -28,8 +32,8 @@ if (is_string($cwd)) {
     array_unshift($autoloaderPaths, $cwd . '/vendor/autoload.php');
 }
 
-$file = null;
 $autoloaderFound = false;
+/** @var non-empty-string $file */
 foreach ($autoloaderPaths as $file) {
     if (file_exists($file)) {
         $autoloaderFound = true;
@@ -37,12 +41,12 @@ foreach ($autoloaderPaths as $file) {
         break;
     }
 }
-
-if (!$autoloaderFound || !$file) {
-    die('Composer autoloader not found.' . "\n");
+if (!$autoloaderFound) {
+    fwrite(STDERR, 'Composer autoloader not found.' . "\n");
+    exit(1);
 }
 
-// Resolve the appllication's base path from the Composer autoloader path
+// Resolve the application's base path from the Composer autoloader path
 $baseDir = dirname(realpath($file), 2);
 
 // phpcs:disable Squiz.PHP.GlobalKeyword.NotAllowed
@@ -51,7 +55,8 @@ global $argv;
 
 // Extract first CLI argument to act as a URI path (for Slim)
 if (!isset($argv[1])) {
-    die('This script requires at least one parameter: the script name.' . "\n");
+    fwrite(STDERR, 'This script requires at least one parameter: the script name.' . "\n");
+    exit(1);
 }
 
 $path = '/' . ltrim($argv[1], '/');
@@ -59,13 +64,23 @@ $path = '/' . ltrim($argv[1], '/');
 // Default file path
 $confFile = $baseDir . '/config/config.php';
 if (!file_exists($confFile)) {
-    die('Charcoal configuration file not found.' . "\n");
+    fwrite(STDERR, 'Charcoal configuration file not found.' . "\n");
+    exit(1);
 }
 
-$config = new AppConfig([
-    'base_path' => $baseDir,
-]);
+$config = new AppConfig();
 $config->addFile($confFile);
+// Enforce the autoloader's base path for the command line.
+$config->setBasePath($baseDir);
+
+// Ensure the application is served from the document root.
+// Some classes rely on relative paths from the public directory.
+$publicPath = $config['public_path'];
+if (is_string($publicPath) && is_dir($publicPath)) {
+    chdir($publicPath);
+}
+
+// Create container and configure it (with charcoal-config)
 $container = new AppContainer([
     'config' => $config,
 ]);
@@ -104,4 +119,7 @@ $container['environment'] = function ($container) use ($path) {
 
 // Charcoal / Slim is the main app
 $app = App::instance($container);
-$app->run();
+$response = $app->run();
+
+// Map HTTP error statuses (404 not found, 500 error) to a non-zero exit code
+exit($response->getStatusCode() >= 400 ? 1 : 0);
