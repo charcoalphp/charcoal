@@ -6,7 +6,7 @@ declare(strict_types=1);
 use Charcoal\App\App;
 use Charcoal\App\AppConfig;
 use Charcoal\App\AppContainer;
-use Slim\Http\Environment as SlimEnvironment;
+use Slim\Http\Environment;
 
 error_reporting(E_ALL & ~E_DEPRECATED);
 
@@ -86,36 +86,28 @@ $container = new AppContainer([
 ]);
 
 // Convert HTTP 404 Not Found to CLI-friendly error
-$container['notFoundHandler'] = function ($container) {
-    return function ($request, $response) use ($container) {
-        return $container['response']
-            ->withStatus(404)
-            ->write(sprintf(
-                'Script "%s" not found' . "\n",
-                $container['request']->getUri()->getPath()
-            ));
-    };
-};
+$container['notFoundHandler'] = static fn() => static fn()
+    => $container['response']
+        ->withStatus(404)
+        ->write(sprintf(
+            'Script "%s" not found' . "\n",
+            $container['request']->getUri()->getPath()
+        ));
 
 // Convert HTTP 500 Server Error to CLI-friendly error
-$container['errorHandler'] = function ($container) {
-    return function ($request, $response, $exception) use ($container) {
-        return $container['response']
-            ->withStatus(500)
-            ->write(sprintf(
-                'Something went wrong! [%s]' . "\n",
-                $exception->getMessage()
-            ));
-    };
-};
+$container['errorHandler'] = static fn() => static fn($_request, $_response, $exception)
+    => $container['response']
+        ->withStatus(500)
+        ->write(sprintf(
+            'Something went wrong! [%s]' . "\n",
+            $exception->getMessage()
+        ));
 
 // Create a fake HTTP environment from the first CLI argument
-$container['environment'] = function ($container) use ($path) {
-    return SlimEnvironment::mock([
-        'PATH_INFO'   => $path,
-        'REQUEST_URI' => $path,
-    ]);
-};
+$container['environment'] = static fn() => Environment::mock([
+    'PATH_INFO'   => $path,
+    'REQUEST_URI' => $path,
+]);
 
 // Charcoal / Slim is the main app
 $app = App::instance($container);
