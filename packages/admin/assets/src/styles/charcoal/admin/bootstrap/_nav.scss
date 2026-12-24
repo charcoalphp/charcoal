@@ -5,7 +5,7 @@
 
 .nav-tabs {
     @media (max-width: $to-small) {
-        margin-bottom: $unit / 2;
+        margin-bottom: math.div($unit, 2);
     }
 
     .nav-item {

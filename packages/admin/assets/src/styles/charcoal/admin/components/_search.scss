@@ -33,7 +33,7 @@
         padding-bottom: 0;
     }
     @media (min-width: $from-small) {
-        padding-right: rem($unit / 2);
+        padding-right: rem(math.div($unit, 2));
     }
 
     &.-bottom {

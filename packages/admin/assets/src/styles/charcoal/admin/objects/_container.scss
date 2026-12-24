@@ -8,7 +8,7 @@
     }
 
     @media (min-width: $from-small) {
-        padding: 0 rem($unit / 2);
+        padding: 0 rem(math.div($unit, 2));
     }
 
     &.-right {
@@ -38,11 +38,11 @@
 
 // .o-container_header {
 //     @media (max-width: $to-small) {
-//         margin-bottom: $unit-small / 2;
+//         margin-bottom: math.div($unit-small, 2);
 //     }
 
 //     @media (min-width: $from-small) {
-//         margin-bottom: rem($unit / 2);
+//         margin-bottom: rem(math.div($unit, 2));
 //     }
 
 //     :first-child {

@@ -11,7 +11,7 @@
     }
 
     @media (min-width: $from-small) {
-        padding: 0 rem($unit / 2);
+        padding: 0 rem(math.div($unit, 2));
     }
 
     .property-active {

@@ -25,7 +25,7 @@
         @error "`#{$base}` needs to be a number.";
     }
 
-    @return ($size / $base) * 1em;
+    @return math.div($size, $base) * 1em;
 }
 
 //
@@ -52,7 +52,7 @@
         @error "`#{$base}` needs to be a number.";
     }
 
-    @return ($size / $base) * 1rem;
+    @return math.div($size, $base) * 1rem;
 }
 
 //
@@ -63,7 +63,7 @@
 //
 @function strip-unit($value)
 {
-    @return $value / ($value * 0 + 1);
+    @return math.div($value, ($value * 0 + 1));
 }
 
 //
@@ -111,11 +111,13 @@
 {
     @if ($flag == true) {
         @return !important;
-    } @elseif ($important == false) {
-        @return null;
-    } @else {
-        @error "`#{$flag}` needs to be `true` or `false`."
     }
+
+    @if ($important == false) {
+        @return null;
+    }
+
+    @error "`#{$flag}` needs to be `true` or `false`."
 }
 
 //
@@ -127,11 +129,13 @@
 @function important($flag: false) {
     @if ($flag == true) {
         @return !important;
-    } @elseif ($important == false) {
-        @return null;
-    } @else {
-        @error "`#{$flag}` needs to be `true` or `false`."
     }
+
+    @if ($important == false) {
+        @return null;
+    }
+
+    @error "`#{$flag}` needs to be `true` or `false`."
 }
 
 //

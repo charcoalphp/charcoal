@@ -12,7 +12,7 @@
     @media (max-width: $to-small) {
         display: flex;
         flex-flow: column;
-        margin-bottom: $unit / 2;
+        margin-bottom: math.div($unit, 2);
     }
 
     @media (min-width: $from-small) {
@@ -47,7 +47,7 @@
 
     @media (min-width: $from-small) {
         color: $charcoal-gray-0;
-        padding: rem(24px) rem($unit / 2) rem(14px);
+        padding: rem(24px) rem(math.div($unit, 2)) rem(14px);
     }
 }
 
@@ -75,7 +75,7 @@
     }
 
     @media (min-width: $from-small) {
-        padding: rem($unit / 2);
+        padding: rem(math.div($unit, 2));
 
         // .btn {
         //     width: 100%;
@@ -160,7 +160,7 @@
 
     @media (min-width: $from-small) {
         height: rem(50px);
-        padding: 0 rem($unit / 2);
+        padding: 0 rem(math.div($unit, 2));
         display: flex;
     }
 }
