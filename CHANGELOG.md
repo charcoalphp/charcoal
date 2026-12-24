@@ -2,10 +2,15 @@
 
 ## [5.4.8](https://github.com/charcoalphp/charcoal/compare/v5.4.7...v5.4.8) (2026-12-24)
 
+### Features
+
+* **admin:** Clear cloudflare cache.
 
 ### Bug Fixes
 
 * mkdir null permissions ([2b98c75](https://github.com/charcoalphp/charcoal/commit/2b98c75bb79f336ac24a2a96db955f34b48e9b65))
+* **admin:** Clearer system/cache page. Clear cache action now clears all cache, including Cloudflare.
+* **admin:** Fix Gruntfile production path for admin assets location
 
 ## [5.4.7](https://github.com/charcoalphp/charcoal/compare/v5.4.6...v5.4.7) (2026-12-17)
 
